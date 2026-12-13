@@ -215,9 +215,15 @@ app.post('/api/frames/:slug/service/stop', requireDeskStaff, ticketController.st
 // Permanent History Routes (Data PII & audit log dilindungi; operator hanya bisa membaca mejanya sendiri)
 app.get('/api/history/services', requireStaff, async (req, res, next) => {
   try {
-    const { slug = '', dateKey = '', limit = 200 } = req.query;
+    const { slug = '', dateKey = '', dateFrom = '', dateTo = '', limit = 500 } = req.query;
     const effectiveSlug = req.auth?.role === 'operator' ? req.auth.slug : slug;
-    const logs = await storageRepository.getServiceLogs({ slug: effectiveSlug, dateKey, limit });
+    const logs = await storageRepository.getServiceLogs({
+      slug: effectiveSlug,
+      dateKey,
+      dateFrom,
+      dateTo,
+      limit
+    });
     res.json({ success: true, storage: getStorageStatus().driver, data: logs });
   } catch (err) {
     next(err);

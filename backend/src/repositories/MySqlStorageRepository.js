@@ -748,7 +748,7 @@ export class MySqlStorageRepository {
     return { id: res.insertId, ...entry };
   }
 
-  async getServiceLogs({ slug = '', dateKey = '', limit = 200 } = {}) {
+  async getServiceLogs({ slug = '', dateKey = '', dateFrom = '', dateTo = '', limit = 500 } = {}) {
     const where = [];
     const params = [];
     if (slug) {
@@ -759,7 +759,15 @@ export class MySqlStorageRepository {
       where.push('`date_key` = ?');
       params.push(dateKey);
     }
-    const safeLimit = Math.min(Math.max(1, Number(limit) || 200), 1000);
+    if (dateFrom) {
+      where.push('`date_key` >= ?');
+      params.push(dateFrom);
+    }
+    if (dateTo) {
+      where.push('`date_key` <= ?');
+      params.push(dateTo);
+    }
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 500), 5000);
     const sql = `SELECT * FROM \`service_logs\` ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY \`id\` DESC LIMIT ?`;
     params.push(safeLimit);
     const [rows] = await this.pool.query(sql, params);

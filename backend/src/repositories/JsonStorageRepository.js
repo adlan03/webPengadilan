@@ -233,12 +233,14 @@ export class JsonStorageRepository {
     });
   }
 
-  async getServiceLogs({ slug = '', dateKey = '', limit = 200 } = {}) {
+  async getServiceLogs({ slug = '', dateKey = '', dateFrom = '', dateTo = '', limit = 500 } = {}) {
     const data = await this.readAll();
     let logs = Array.isArray(data.serviceLogs) ? data.serviceLogs : [];
     if (slug) logs = logs.filter((l) => l.frameSlug === slug);
     if (dateKey) logs = logs.filter((l) => l.dateKey === dateKey);
-    return logs.slice(0, Math.min(Math.max(1, Number(limit) || 200), 1000));
+    if (dateFrom) logs = logs.filter((l) => (l.dateKey || '') >= dateFrom);
+    if (dateTo) logs = logs.filter((l) => (l.dateKey || '') <= dateTo);
+    return logs.slice(0, Math.min(Math.max(1, Number(limit) || 500), 5000));
   }
 
   async recordMediaUpload(entry) {

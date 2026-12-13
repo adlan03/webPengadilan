@@ -249,6 +249,17 @@ export const apiClient = {
     return request(`/api/tickets${query}`);
   },
 
+  async getServiceLogs({ slug = '', dateKey = '', dateFrom = '', dateTo = '', limit = 1000 } = {}) {
+    const params = new URLSearchParams();
+    if (slug) params.set('slug', slug);
+    if (dateKey) params.set('dateKey', dateKey);
+    if (dateFrom) params.set('dateFrom', dateFrom);
+    if (dateTo) params.set('dateTo', dateTo);
+    if (limit) params.set('limit', String(limit));
+    const qs = params.toString();
+    return request(`/api/history/services${qs ? `?${qs}` : ''}`);
+  },
+
   async createTicket({ visitorName, whatsapp, frameSlug, photoUrl = '' }) {
     return request('/api/tickets', {
       method: 'POST',

@@ -6,6 +6,7 @@ import { ImageUploader } from '../molecules/ImageUploader.jsx';
 import { ConfirmModal } from '../molecules/ConfirmModal.jsx';
 import { OptionalMejaPopover } from '../molecules/OptionalMejaPopover.jsx';
 import { AdminTicketsView } from './AdminTicketsView.jsx';
+import { AdminServiceHistoryView } from './AdminServiceHistoryView.jsx';
 import { apiClient } from '../../services/apiClient.js';
 import { BadgeStatus } from '../atoms/BadgeStatus.jsx';
 import { formatQueueNumber } from '../../utils/queueFormatter.js';
@@ -29,6 +30,7 @@ import {
   Megaphone,
   KeyRound,
   Ticket,
+  ClipboardList,
   X
 } from 'lucide-react';
 
@@ -672,7 +674,7 @@ export function AdminGlobalForm({ onLogout }) {
           type="button"
           onClick={() => setActiveMainTab('tickets')}
           style={{
-            flex: '1 1 180px',
+            flex: '1 1 165px',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -691,6 +693,31 @@ export function AdminGlobalForm({ onLogout }) {
         >
           <Ticket size={15} />
           <span>Daftar Pendaftar Antrean</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveMainTab('history')}
+          style={{
+            flex: '1 1 180px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            padding: '9px 14px',
+            borderRadius: 8,
+            fontSize: '0.84rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            border: activeMainTab === 'history' ? '1px solid #047857' : '1px solid transparent',
+            background: activeMainTab === 'history' ? 'linear-gradient(135deg, #059669 0%, #047857 100%)' : 'transparent',
+            color: activeMainTab === 'history' ? '#FFFFFF' : '#475569',
+            boxShadow: activeMainTab === 'history' ? '0 3px 10px rgba(5, 150, 105, 0.25)' : 'none'
+          }}
+        >
+          <ClipboardList size={15} />
+          <span>Riwayat &amp; Export Laporan</span>
         </button>
       </div>
 
@@ -1423,6 +1450,10 @@ export function AdminGlobalForm({ onLogout }) {
       {/* Tab 4: Daftar Pendaftar Antrean Mandiri */}
       {activeMainTab === 'tickets' && (
         <AdminTicketsView frames={frames} settings={settings} />
+      )}
+
+      {activeMainTab === 'history' && (
+        <AdminServiceHistoryView frames={frames} settings={settings} />
       )}
 
       {/* Pop-Up Modal Konfirmasi */}

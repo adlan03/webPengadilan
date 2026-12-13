@@ -2,6 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { apiClient } from '../../services/apiClient.js';
 import { printThermalTicket } from '../../utils/ticketPrinter.js';
 import { formatDurationClock, formatDurationHuman } from '../../utils/durationFormatter.js';
+import {
+  exportServiceLogsToPdf,
+  exportServiceLogsToExcel,
+  formatMinutesLabel
+} from '../../utils/serviceReportExporter.js';
 import { useServiceTimer } from '../../hooks/useServiceTimer.js';
 import {
   Ticket,
@@ -12,7 +17,9 @@ import {
   X,
   BellRing,
   CheckCircle2,
-  PlayCircle
+  PlayCircle,
+  FileText,
+  FileSpreadsheet
 } from 'lucide-react';
 
 function getStatusMeta(status) {
@@ -82,6 +89,33 @@ export function OperatorTicketsList({
 }) {
   const [filterTab, setFilterTab] = useState('waiting'); // 'waiting' | 'serving' | 'done' | 'all'
   const [zoomTicket, setZoomTicket] = useState(null);
+  const [exportingType, setExportingType] = useState('');
+
+  const handleExportDeskHistory = async (format) => {
+    if (!frame?.slug || exportingType) return;
+    setExportingType(format);
+    try {
+      const logs = await apiClient.getServiceLogs({ slug: frame.slug, limit: 2000 });
+      const label = `${frame.title || 'MEJA'} (${frame.subCategory || frame.slug})`;
+      if (format === 'pdf') {
+        exportServiceLogsToPdf(Array.isArray(logs) ? logs : [], {
+          settings,
+          filterLabel: label,
+          dateLabel: 'Semua Riwayat Meja'
+        });
+      } else {
+        exportServiceLogsToExcel(Array.isArray(logs) ? logs : [], {
+          settings,
+          filterLabel: label,
+          dateLabel: 'Semua Riwayat Meja'
+        });
+      }
+    } catch (err) {
+      console.error('[OperatorTicketsList] Export error:', err);
+    } finally {
+      setExportingType('');
+    }
+  };
 
   const counts = useMemo(() => {
     let waiting = 0;
@@ -171,8 +205,53 @@ export function OperatorTicketsList({
           </div>
         </div>
 
-        {/* Filter Pills */}
+        {/* Filter Pills + Export PDF/Excel */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            disabled={Boolean(exportingType)}
+            onClick={() => handleExportDeskHistory('pdf')}
+            style={{
+              padding: '5px 10px',
+              borderRadius: 8,
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              cursor: exportingType ? 'wait' : 'pointer',
+              border: '1px solid #FCA5A5',
+              background: '#FEF2F2',
+              color: '#B91C1C',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4
+            }}
+            title="Export riwayat durasi pelayanan meja ini ke PDF"
+          >
+            <FileText size={13} />
+            <span>{exportingType === 'pdf' ? '...' : 'PDF'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(exportingType)}
+            onClick={() => handleExportDeskHistory('excel')}
+            style={{
+              padding: '5px 10px',
+              borderRadius: 8,
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              cursor: exportingType ? 'wait' : 'pointer',
+              border: '1px solid #6EE7B7',
+              background: '#ECFDF5',
+              color: '#047857',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4
+            }}
+            title="Export riwayat durasi pelayanan meja ini ke Excel (.xls)"
+          >
+            <FileSpreadsheet size={13} />
+            <span>{exportingType === 'excel' ? '...' : 'Excel'}</span>
+          </button>
+          <div style={{ width: 1, height: 18, background: '#E2E8F0', margin: '0 2px' }} />
           {[
             { key: 'waiting', label: `Menunggu (${counts.waiting})` },
             { key: 'serving', label: `Dalam Layanan (${counts.serving})` },
@@ -384,9 +463,9 @@ export function OperatorTicketsList({
                               color: '#15803D',
                               fontVariantNumeric: 'tabular-nums'
                             }}
-                            title={`Total dilayani: ${formatDurationHuman(ticket.serviceDurationSeconds)}`}
+                            title={`Total dilayani: ${formatMinutesLabel(ticket.serviceDurationSeconds)} (${formatDurationHuman(ticket.serviceDurationSeconds)})`}
                           >
-                            Durasi: {formatDurationClock(ticket.serviceDurationSeconds)} ({formatDurationHuman(ticket.serviceDurationSeconds)})
+                            Durasi: {formatMinutesLabel(ticket.serviceDurationSeconds)} ({formatDurationHuman(ticket.serviceDurationSeconds)})
                           </span>
                         )}
                       </div>
