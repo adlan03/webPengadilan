@@ -191,6 +191,7 @@ export class MySqlStorageRepository {
           port: this.dbConfig.port,
           user: this.dbConfig.user,
           password: this.dbConfig.password,
+          allowPublicKeyRetrieval: true,
           connectTimeout: 5000
         });
         const safeDb = String(this.dbConfig.database || 'videotron_ptsp').replace(/[^a-zA-Z0-9_]/g, '');
@@ -214,6 +215,7 @@ export class MySqlStorageRepository {
         user: this.dbConfig.user,
         password: this.dbConfig.password,
         database: this.dbConfig.database,
+        allowPublicKeyRetrieval: true,
         waitForConnections: true,
         connectionLimit: this.dbConfig.connectionLimit || 10,
         queueLimit: 0,
