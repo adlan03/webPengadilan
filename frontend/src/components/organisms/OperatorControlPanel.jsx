@@ -33,8 +33,7 @@ import {
   Users,
   Monitor,
   Scale,
-  BellRing,
-  ShieldCheck
+  BellRing
 } from 'lucide-react';
 
 export function OperatorControlPanel({ slug, onLogout }) {
@@ -1196,27 +1195,6 @@ export function OperatorControlPanel({ slug, onLogout }) {
                           display: 'block'
                         }}
                       />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: 7,
-                          left: 7,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '2px 8px',
-                          borderRadius: 999,
-                          background: isServingActive ? 'rgba(5, 150, 105, 0.92)' : 'rgba(15, 23, 42, 0.82)',
-                          color: '#FFFFFF',
-                          fontSize: '0.62rem',
-                          fontWeight: 800,
-                          letterSpacing: '0.4px',
-                          textTransform: 'uppercase'
-                        }}
-                      >
-                        <ShieldCheck size={11} />
-                        <span>Verifikasi Wajah</span>
-                      </div>
                       {heroPersonName && (
                         <div
                           style={{

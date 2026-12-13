@@ -6,7 +6,7 @@ import { ServiceInfoBoard } from '../molecules/ServiceInfoBoard.jsx';
 import { TikTokMediaCarousel } from '../molecules/TikTokMediaCarousel.jsx';
 import { apiClient } from '../../services/apiClient.js';
 import { useServiceTimer } from '../../hooks/useServiceTimer.js';
-import { X, Coffee, Briefcase, ShieldCheck } from 'lucide-react';
+import { X, Coffee, Briefcase } from 'lucide-react';
 
 export function LoketFrameCard({
   frame,
@@ -312,34 +312,6 @@ export function LoketFrameCard({
                           display: 'block'
                         }}
                       />
-
-                      <div
-                        style={{
-                          position: 'absolute',
-                          top: 6,
-                          left: 6,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: denseLevel === 'ultra' ? '2px 6px' : '2px 8px',
-                          borderRadius: 999,
-                          background: isCalling
-                            ? 'rgba(220, 38, 38, 0.92)'
-                            : isServingActive
-                            ? 'rgba(5, 150, 105, 0.92)'
-                            : 'rgba(15, 23, 42, 0.8)',
-                          color: '#FFFFFF',
-                          fontSize: denseLevel === 'ultra' ? '0.56rem' : '0.62rem',
-                          fontWeight: 800,
-                          letterSpacing: '0.4px',
-                          textTransform: 'uppercase',
-                          backdropFilter: 'blur(4px)',
-                          boxShadow: '0 2px 6px rgba(0, 0, 0, 0.28)'
-                        }}
-                      >
-                        <ShieldCheck size={denseLevel === 'ultra' ? 10 : 11} />
-                        <span>{denseLevel === 'ultra' ? 'SWAFOTO' : 'VERIFIKASI WAJAH'}</span>
-                      </div>
 
                       {displayVisitorName && (
                         <div
