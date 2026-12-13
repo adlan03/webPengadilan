@@ -5,6 +5,7 @@ import { frameService } from '../services/FrameService.js';
 import { ticketService } from '../services/TicketService.js';
 import { uploadService } from '../services/UploadService.js';
 import { storageRepository } from '../repositories/StorageManager.js';
+import { sanitizePublicFrame, sanitizePublicFrames } from '../services/AuthService.js';
 
 export class FrameController {
   constructor(service = frameService) {
@@ -14,7 +15,7 @@ export class FrameController {
   getAllFrames = async (req, res, next) => {
     try {
       const frames = await this.service.getAllFrames();
-      res.json({ success: true, data: frames });
+      res.json({ success: true, data: sanitizePublicFrames(frames) });
     } catch (err) {
       next(err);
     }
@@ -24,7 +25,7 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const frame = await this.service.getFrame(slug);
-      res.json({ success: true, data: frame });
+      res.json({ success: true, data: sanitizePublicFrame(frame) });
     } catch (err) {
       next(err);
     }
@@ -47,8 +48,18 @@ export class FrameController {
   updateFrame = async (req, res, next) => {
     try {
       const { slug } = req.params;
-      const updated = await this.service.updateFrame(slug, req.body);
-      
+      const payload = { ...(req.body || {}) };
+
+      // Mengubah PIN meja hanya diperbolehkan untuk Super Admin
+      if (payload.pin !== undefined && req.auth?.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Akses ditolak: Hanya Super Administrator yang dapat mengubah PIN meja.'
+        });
+      }
+
+      const updated = sanitizePublicFrame(await this.service.updateFrame(slug, payload));
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frame:updated', updated);
@@ -63,11 +74,17 @@ export class FrameController {
   callNext = async (req, res, next) => {
     try {
       const { slug } = req.params;
-      const updated = await this.service.callNextQueue(slug);
-      
+      const updated = sanitizePublicFrame(await this.service.callNextQueue(slug));
+
       const io = req.app.get('io');
       if (io) {
-        io.emit('queue:called', { slug, frame: updated });
+        io.emit('server:time', { serverNow: Date.now() });
+        io.emit('queue:called', {
+          slug,
+          frame: updated,
+          visitorName: updated.lastCalledVisitorName || '',
+          photoUrl: updated.lastCalledPhotoUrl || ''
+        });
         io.emit('frame:updated', updated);
         const tickets = await ticketService.getAllTickets(updated.slug);
         io.emit('tickets:synced', { slug: updated.slug, tickets });
@@ -82,11 +99,17 @@ export class FrameController {
   recall = async (req, res, next) => {
     try {
       const { slug } = req.params;
-      const updated = await this.service.recallQueue(slug);
-      
+      const updated = sanitizePublicFrame(await this.service.recallQueue(slug));
+
       const io = req.app.get('io');
       if (io) {
-        io.emit('queue:called', { slug, frame: updated });
+        io.emit('server:time', { serverNow: Date.now() });
+        io.emit('queue:called', {
+          slug,
+          frame: updated,
+          visitorName: updated.lastCalledVisitorName || '',
+          photoUrl: updated.lastCalledPhotoUrl || ''
+        });
         io.emit('frame:updated', updated);
       }
 
@@ -100,14 +123,16 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const { queueCurrent, queueNext, queueDigits, code, queueFormat } = req.body;
-      const updated = await this.service.setQueueManual(slug, {
-        queueCurrent,
-        queueNext,
-        queueDigits,
-        code,
-        queueFormat
-      });
-      
+      const updated = sanitizePublicFrame(
+        await this.service.setQueueManual(slug, {
+          queueCurrent,
+          queueNext,
+          queueDigits,
+          code,
+          queueFormat
+        })
+      );
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frame:updated', updated);
@@ -122,8 +147,8 @@ export class FrameController {
   bulkSetQueueDigits = async (req, res, next) => {
     try {
       const { queueDigits = 2 } = req.body;
-      const updatedFrames = await this.service.bulkSetQueueDigits(queueDigits);
-      
+      const updatedFrames = sanitizePublicFrames(await this.service.bulkSetQueueDigits(queueDigits));
+
       const io = req.app.get('io');
       if (io) {
         updatedFrames.forEach((frame) => io.emit('frame:updated', frame));
@@ -138,11 +163,12 @@ export class FrameController {
   resetQueue = async (req, res, next) => {
     try {
       const { slug } = req.params;
-      const updated = await this.service.resetQueue(slug);
-      
+      const updated = sanitizePublicFrame(await this.service.resetQueue(slug));
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frame:updated', updated);
+        io.emit('tickets:cleared', { frameSlug: updated.slug });
       }
 
       res.json({ success: true, data: updated });
@@ -155,8 +181,8 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const { status, restReturnTime } = req.body;
-      const updated = await this.service.setStatus(slug, { status, restReturnTime });
-      
+      const updated = sanitizePublicFrame(await this.service.setStatus(slug, { status, restReturnTime }));
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frame:updated', updated);
@@ -171,8 +197,8 @@ export class FrameController {
   bulkSetStatus = async (req, res, next) => {
     try {
       const { status, restReturnTime } = req.body;
-      const updatedFrames = await this.service.bulkSetStatus(status, restReturnTime);
-      
+      const updatedFrames = sanitizePublicFrames(await this.service.bulkSetStatus(status, restReturnTime));
+
       const io = req.app.get('io');
       if (io) {
         updatedFrames.forEach((frame) => io.emit('frame:updated', frame));
@@ -188,8 +214,8 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const { isRest, restReturnTime } = req.body;
-      const updated = await this.service.toggleRest(slug, { isRest, restReturnTime });
-      
+      const updated = sanitizePublicFrame(await this.service.toggleRest(slug, { isRest, restReturnTime }));
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frame:updated', updated);
@@ -204,8 +230,8 @@ export class FrameController {
   bulkRest = async (req, res, next) => {
     try {
       const { isRest, restReturnTime } = req.body;
-      const frames = await this.service.bulkRestAll(isRest, restReturnTime);
-      
+      const frames = sanitizePublicFrames(await this.service.bulkRestAll(isRest, restReturnTime));
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frames:synced', frames);
@@ -219,11 +245,12 @@ export class FrameController {
 
   bulkReset = async (req, res, next) => {
     try {
-      const frames = await this.service.bulkResetAllQueues();
-      
+      const frames = sanitizePublicFrames(await this.service.bulkResetAllQueues());
+
       const io = req.app.get('io');
       if (io) {
         io.emit('frames:synced', frames);
+        io.emit('tickets:cleared', { frameSlug: null });
       }
 
       res.json({ success: true, data: frames });
@@ -241,7 +268,7 @@ export class FrameController {
       if (type === 'poster') {
         updates = { posterUrl: '', displayMode: 'queue_info' };
       }
-      const updated = await this.service.updateFrame(slug, updates);
+      const updated = sanitizePublicFrame(await this.service.updateFrame(slug, updates));
       const io = req.app.get('io');
       if (io) io.emit('frame:updated', updated);
       res.json({ success: true, message: `Gambar ${type} berhasil direset.`, data: updated });
@@ -269,7 +296,7 @@ export class FrameController {
         };
       });
 
-      const updated = await this.service.addGalleryItems(slug, items);
+      const updated = sanitizePublicFrame(await this.service.addGalleryItems(slug, items));
 
       // Catat seluruh foto & video yang diunggah ke riwayat media_uploads di database
       for (const file of files) {
@@ -306,7 +333,7 @@ export class FrameController {
     try {
       const { slug, itemId } = req.params;
       const { enabled, title } = req.body || {};
-      const updated = await this.service.updateGalleryItem(slug, itemId, { enabled, title });
+      const updated = sanitizePublicFrame(await this.service.updateGalleryItem(slug, itemId, { enabled, title }));
 
       const io = req.app.get('io');
       if (io) io.emit('frame:updated', updated);
@@ -321,7 +348,7 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const { orderedIds } = req.body || {};
-      const updated = await this.service.reorderGalleryItems(slug, orderedIds);
+      const updated = sanitizePublicFrame(await this.service.reorderGalleryItems(slug, orderedIds));
 
       const io = req.app.get('io');
       if (io) io.emit('frame:updated', updated);
@@ -335,7 +362,8 @@ export class FrameController {
   deleteGalleryItem = async (req, res, next) => {
     try {
       const { slug, itemId } = req.params;
-      const { frame: updated, removedItem, stillReferenced } = await this.service.deleteGalleryItem(slug, itemId);
+      const { frame: updatedRaw, removedItem, stillReferenced } = await this.service.deleteGalleryItem(slug, itemId);
+      const updated = sanitizePublicFrame(updatedRaw);
 
       if (removedItem && !stillReferenced && removedItem.url?.startsWith('/uploads/')) {
         const filename = path.basename(removedItem.url);
@@ -358,18 +386,20 @@ export class FrameController {
       const { slug } = req.params;
       const { enabled } = req.body || {};
       const result = await this.service.setFrameVisibility(slug, enabled);
+      const safeFrame = sanitizePublicFrame(result.frame);
+      const safeFrames = sanitizePublicFrames(result.frames);
 
       const io = req.app.get('io');
       if (io) {
-        io.emit('frames:synced', result.frames);
+        io.emit('frames:synced', safeFrames);
       }
 
       res.json({
         success: true,
-        message: result.frame.enabled
-          ? `${result.frame.title} (${result.frame.subCategory}) diaktifkan di Layar Videotron.`
-          : `${result.frame.title} (${result.frame.subCategory}) disembunyikan dari Layar Videotron.`,
-        data: result
+        message: safeFrame.enabled
+          ? `${safeFrame.title} (${safeFrame.subCategory}) diaktifkan di Layar Videotron.`
+          : `${safeFrame.title} (${safeFrame.subCategory}) disembunyikan dari Layar Videotron.`,
+        data: { frame: safeFrame, frames: safeFrames }
       });
     } catch (err) {
       if (err.statusCode) {
@@ -389,16 +419,18 @@ export class FrameController {
         code,
         pin
       });
+      const safeFrame = sanitizePublicFrame(result.frame);
+      const safeFrames = sanitizePublicFrames(result.frames);
 
       const io = req.app.get('io');
       if (io) {
-        io.emit('frames:synced', result.frames);
+        io.emit('frames:synced', safeFrames);
       }
 
       res.status(201).json({
         success: true,
-        message: `${result.frame.title} (${result.frame.subCategory}) berhasil ditambahkan.`,
-        data: result
+        message: `${safeFrame.title} (${safeFrame.subCategory}) berhasil ditambahkan.`,
+        data: { frame: safeFrame, frames: safeFrames }
       });
     } catch (err) {
       if (err.statusCode) {
@@ -412,16 +444,18 @@ export class FrameController {
     try {
       const { slug } = req.params;
       const result = await this.service.deleteCustomFrame(slug);
+      const safeRemoved = sanitizePublicFrame(result.removedFrame);
+      const safeFrames = sanitizePublicFrames(result.frames);
 
       const io = req.app.get('io');
       if (io) {
-        io.emit('frames:synced', result.frames);
+        io.emit('frames:synced', safeFrames);
       }
 
       res.json({
         success: true,
-        message: `${result.removedFrame.title} (${result.removedFrame.subCategory}) berhasil dihapus.`,
-        data: result
+        message: `${safeRemoved.title} (${safeRemoved.subCategory}) berhasil dihapus.`,
+        data: { removedFrame: safeRemoved, frames: safeFrames }
       });
     } catch (err) {
       if (err.statusCode) {

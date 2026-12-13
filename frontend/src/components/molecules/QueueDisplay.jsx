@@ -9,7 +9,8 @@ export function QueueDisplay({
   nextNumber = 1,
   queueDigits = 3,
   queueFormat = '',
-  isCalling = false
+  isCalling = false,
+  compact = false
 }) {
   const [animating, setAnimating] = useState(false);
   const hasCurrent = (parseInt(currentNumber, 10) || 0) > 0;
@@ -27,16 +28,16 @@ export function QueueDisplay({
   }, [currentNumber]);
 
   return (
-    <div className={`queue-box-container ${isCalling ? 'is-calling' : ''}`}>
+    <div className={`queue-box-container ${isCalling ? 'is-calling' : ''} ${compact ? 'is-compact' : ''}`}>
       <div className="queue-box-inner">
         <div
           style={{
-            fontSize: '0.72rem',
+            fontSize: compact ? '0.66rem' : '0.72rem',
             fontWeight: 800,
             letterSpacing: '1.5px',
             textTransform: 'uppercase',
             color: '#64748B',
-            marginBottom: 2
+            marginBottom: compact ? 1 : 2
           }}
         >
           NOMOR ANTREAN
@@ -55,15 +56,15 @@ export function QueueDisplay({
 
         <div
           style={{
-            marginTop: 4,
+            marginTop: compact ? 3 : 4,
             display: 'inline-flex',
             alignItems: 'center',
             gap: 6,
-            padding: '2px 10px',
+            padding: compact ? '1px 9px' : '2px 10px',
             borderRadius: 20,
             background: '#FFFFFF',
             border: '1px solid #CBD5E1',
-            fontSize: '0.74rem',
+            fontSize: compact ? '0.68rem' : '0.74rem',
             color: '#475569',
             fontWeight: 600
           }}

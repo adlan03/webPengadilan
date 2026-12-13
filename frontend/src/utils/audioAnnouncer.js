@@ -9,26 +9,68 @@
  * 4. Audio Queue Manager Anti-Freeze (Deadlock-Free, Garbage-Collection Safe, Auto-Timeout Safety)
  */
 
-// Helper to unlock browser autoplay policy upon user gesture
-export function unlockAudio() {
+import { API_BASE } from '../services/apiClient.js';
+
+let sharedAudioCtx = null;
+let audioUnlockedFlag = false;
+
+function getSharedAudioContext() {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+// Helper to unlock browser autoplay policy upon user gesture (critical for LAN clients)
+export function unlockAudio({ playConfirmBeep = false } = {}) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) {
-      const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (ctx) {
+      const playConfirm = () => {
+        if (!playConfirmBeep) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } catch {}
+      };
+
       if (ctx.state === 'suspended') {
-        ctx.resume().then(() => {
-          try { ctx.close(); } catch {}
-        }).catch(() => {});
+        ctx.resume().then(playConfirm).catch(() => {});
       } else {
-        try { ctx.close(); } catch {}
+        playConfirm();
       }
     }
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
       audioAnnouncer.initVoices();
+
+      // Speak a silent utterance during user gesture so Chrome/Edge on LAN HTTP unlocks TTS
+      if (!audioUnlockedFlag) {
+        try {
+          const primer = new SpeechSynthesisUtterance(' ');
+          primer.volume = 0;
+          primer.rate = 10;
+          primer.lang = 'id-ID';
+          window.speechSynthesis.speak(primer);
+        } catch {}
+      }
     }
+    audioUnlockedFlag = true;
   } catch (e) {
     console.debug('[AudioAnnouncer] unlockAudio notice:', e);
   }
@@ -38,12 +80,11 @@ export function unlockAudio() {
 export function playChime() {
   return new Promise((resolve) => {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) {
+      const ctx = getSharedAudioContext();
+      if (!ctx) {
         resolve();
         return;
       }
-      const ctx = new AudioCtx();
 
       const runOscillators = () => {
         try {
@@ -74,9 +115,6 @@ export function playChime() {
           osc2.stop(now + 1.1);
 
           setTimeout(() => {
-            try {
-              ctx.close();
-            } catch {}
             resolve();
           }, 1150);
         } catch (innerErr) {
@@ -213,8 +251,129 @@ class AudioQueueManager {
     return this.audioEnabled;
   }
 
+  async playServerTts(text, onStart = () => {}) {
+    try {
+      const res = await fetch(`${API_BASE}/api/tts?text=${encodeURIComponent(text)}`, {
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!res.ok) return false;
+
+      const arrayBuf = await res.arrayBuffer();
+      const ctx = getSharedAudioContext();
+      if (ctx) {
+        if (ctx.state === 'suspended') {
+          await ctx.resume().catch(() => {});
+        }
+        if (ctx.state === 'running') {
+          const audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
+          return await new Promise((resolve) => {
+            const source = ctx.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(ctx.destination);
+            let settled = false;
+            const done = (ok) => {
+              if (!settled) {
+                settled = true;
+                resolve(ok);
+              }
+            };
+            source.onended = () => done(true);
+            setTimeout(() => done(true), Math.ceil(audioBuffer.duration * 1000) + 600);
+            onStart();
+            source.start(0);
+          });
+        }
+      }
+
+      // Fallback via HTMLAudioElement if AudioContext is unavailable/suspended
+      if (typeof Audio !== 'undefined') {
+        const blobUrl = URL.createObjectURL(new Blob([arrayBuf], { type: 'audio/mpeg' }));
+        return await new Promise((resolve) => {
+          const audio = new Audio(blobUrl);
+          let settled = false;
+          const done = (ok) => {
+            if (!settled) {
+              settled = true;
+              URL.revokeObjectURL(blobUrl);
+              resolve(ok);
+            }
+          };
+          audio.onended = () => done(true);
+          audio.onerror = () => done(false);
+          setTimeout(() => done(false), 10000);
+          onStart();
+          audio.play().catch(() => done(false));
+        });
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  speakWithBrowserSynthesis(text, onStart = () => {}) {
+    return new Promise((resolve) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        resolve(false);
+        return;
+      }
+
+      let settled = false;
+      const finish = (ok) => {
+        if (!settled) {
+          settled = true;
+          this._activeUtterance = null;
+          resolve(ok);
+        }
+      };
+
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        this._activeUtterance = utterance;
+        utterance.lang = 'id-ID';
+        utterance.rate = 0.92;
+        utterance.pitch = 1.05;
+
+        const selectedVoice = this.getIndonesianVoice();
+        if (selectedVoice) {
+          utterance.voice = selectedVoice;
+        }
+
+        let started = false;
+        utterance.onstart = () => {
+          started = true;
+          onStart();
+        };
+        utterance.onend = () => finish(true);
+        utterance.onerror = () => finish(false);
+
+        // If browser TTS hangs silently without starting within 2s, abort so queue doesn't stall
+        setTimeout(() => {
+          if (!started && !settled) {
+            try {
+              window.speechSynthesis.cancel();
+            } catch {}
+            finish(false);
+          }
+        }, 2000);
+
+        setTimeout(() => finish(true), 9000);
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        finish(false);
+      }
+    });
+  }
+
   /**
-   * Main speech announcer method with safety timeout
+   * Main speech announcer method:
+   * 1. Play harmonic ding-dong chime via persistent AudioContext
+   * 2. Prefer server Indonesian TTS via unlocked AudioContext (consistent across all LAN devices)
+   * 3. Fallback automatically to browser SpeechSynthesis if offline
    */
   async speak({ text, onStart = () => {}, onEnd = () => {} }) {
     if (!this.audioEnabled) {
@@ -222,76 +381,17 @@ class AudioQueueManager {
       return;
     }
 
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      console.warn('[AudioAnnouncer] SpeechSynthesis tidak didukung di peramban ini.');
+    try {
       await playChime();
+      const serverOk = await this.playServerTts(text, onStart);
+      if (!serverOk) {
+        await this.speakWithBrowserSynthesis(text, onStart);
+      }
+    } catch (err) {
+      console.error('[AudioAnnouncer] Speak execution error:', err);
+    } finally {
       onEnd();
-      return;
     }
-
-    return new Promise((resolve) => {
-      let isDone = false;
-      const finish = () => {
-        if (!isDone) {
-          isDone = true;
-          this._activeUtterance = null;
-          onEnd();
-          resolve();
-        }
-      };
-
-      // Mainkan lonceng pembuka ding-dong
-      playChime().then(() => {
-        setTimeout(() => {
-          try {
-            if (window.speechSynthesis.paused) {
-              window.speechSynthesis.resume();
-            }
-
-            const utterance = new SpeechSynthesisUtterance(text);
-            this._activeUtterance = utterance; // Simpan referensi agar tidak di-garbage-collect oleh Chrome
-
-            utterance.lang = 'id-ID';
-            utterance.rate = 0.92; // Kecepatan bicara pas, sopan, dan jelas
-            utterance.pitch = 1.05; // Nada ramah pelayanan
-
-            const selectedVoice = this.getIndonesianVoice();
-            if (selectedVoice) {
-              utterance.voice = selectedVoice;
-            }
-
-            utterance.onstart = () => {
-              onStart();
-            };
-
-            utterance.onend = () => {
-              finish();
-            };
-
-            utterance.onerror = (e) => {
-              console.warn('[AudioAnnouncer] Speech notice/error:', e);
-              finish();
-            };
-
-            // Jaring pengaman (Safety Timeout): Jika Chrome/OS TTS macet tidak memicu onend,
-            // antrean tetap dipaksa selesai dalam 8 detik agar sistem panggilan tidak pernah mogok.
-            setTimeout(() => {
-              if (!isDone) {
-                console.debug('[AudioAnnouncer] Speech safety timeout reached');
-                finish();
-              }
-            }, 8000);
-
-            window.speechSynthesis.speak(utterance);
-          } catch (err) {
-            console.error('[AudioAnnouncer] Speak execution error:', err);
-            finish();
-          }
-        }, 120);
-      }).catch(() => {
-        finish();
-      });
-    });
   }
 
   /**
@@ -311,6 +411,8 @@ class AudioQueueManager {
       const upper = cleanService.toUpperCase();
       if (upper === 'E-COURT') {
         cleanService = 'E-Court';
+      } else if (upper === 'BANK BTN' || upper.includes('BTN')) {
+        cleanService = 'Bank B T N';
       } else if (upper === 'BANK BNI' || upper.includes('BNI')) {
         cleanService = 'Bank B N I';
       } else if (upper === 'POSBAKUM') {

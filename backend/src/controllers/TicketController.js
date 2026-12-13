@@ -1,4 +1,5 @@
 import { ticketService } from '../services/TicketService.js';
+import { sanitizePublicFrame } from '../services/AuthService.js';
 
 export class TicketController {
   constructor(service = ticketService) {
@@ -8,7 +9,8 @@ export class TicketController {
   getAll = async (req, res, next) => {
     try {
       const { slug } = req.query;
-      const tickets = await this.service.getAllTickets(slug);
+      const effectiveSlug = req.auth?.role === 'operator' ? req.auth.slug : slug;
+      const tickets = await this.service.getAllTickets(effectiveSlug);
       res.json({ success: true, data: tickets });
     } catch (err) {
       next(err);
@@ -89,23 +91,25 @@ export class TicketController {
       const { slug } = req.params;
       const { ticketId } = req.body || {};
       const result = await this.service.jumpCallTicket(slug, ticketId);
+      const safeFrame = sanitizePublicFrame(result.frame);
 
       const io = req.app.get('io');
       if (io) {
         io.emit('server:time', { serverNow: Date.now() });
         io.emit('queue:called', {
-          slug: result.frame.slug,
-          frame: result.frame,
-          visitorName: result.ticket?.visitorName || ''
+          slug: safeFrame.slug,
+          frame: safeFrame,
+          visitorName: result.ticket?.visitorName || '',
+          photoUrl: result.ticket?.photoUrl || safeFrame.lastCalledPhotoUrl || ''
         });
-        io.emit('frame:updated', result.frame);
-        io.emit('tickets:synced', { slug: result.frame.slug, tickets: result.tickets });
+        io.emit('frame:updated', safeFrame);
+        io.emit('tickets:synced', { slug: safeFrame.slug, tickets: result.tickets });
       }
 
       res.json({
         success: true,
         message: `Memanggil antrean ${result.ticket.formattedNumber}.`,
-        data: result
+        data: { ...result, frame: safeFrame }
       });
     } catch (err) {
       if (err.statusCode) {
@@ -123,18 +127,19 @@ export class TicketController {
       const { slug } = req.params;
       const { ticketId } = req.body || {};
       const result = await this.service.startService(slug, { ticketId });
+      const safeFrame = sanitizePublicFrame(result.frame);
 
       const io = req.app.get('io');
       if (io) {
         io.emit('server:time', { serverNow: Date.now() });
-        io.emit('frame:updated', result.frame);
-        io.emit('tickets:synced', { slug: result.frame.slug, tickets: result.tickets });
+        io.emit('frame:updated', safeFrame);
+        io.emit('tickets:synced', { slug: safeFrame.slug, tickets: result.tickets });
       }
 
       res.json({
         success: true,
         message: 'Status meja kini DALAM LAYANAN.',
-        data: result
+        data: { ...result, frame: safeFrame }
       });
     } catch (err) {
       if (err.statusCode) {
@@ -151,18 +156,19 @@ export class TicketController {
     try {
       const { slug } = req.params;
       const result = await this.service.stopService(slug);
+      const safeFrame = sanitizePublicFrame(result.frame);
 
       const io = req.app.get('io');
       if (io) {
         io.emit('server:time', { serverNow: Date.now() });
-        io.emit('frame:updated', result.frame);
-        io.emit('tickets:synced', { slug: result.frame.slug, tickets: result.tickets });
+        io.emit('frame:updated', safeFrame);
+        io.emit('tickets:synced', { slug: safeFrame.slug, tickets: result.tickets });
       }
 
       res.json({
         success: true,
         message: 'Pelayanan selesai dicatat.',
-        data: result
+        data: { ...result, frame: safeFrame }
       });
     } catch (err) {
       if (err.statusCode) {

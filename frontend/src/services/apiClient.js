@@ -10,6 +10,24 @@ const getBaseUrl = () => {
 
 export const API_BASE = getBaseUrl();
 
+function resolveDeskSlug(endpoint = '') {
+  const frameMatch = String(endpoint).match(/^\/api\/frames\/([^/?#]+)/i);
+  if (frameMatch && frameMatch[1] && frameMatch[1].toLowerCase() !== 'bulk') {
+    return decodeURIComponent(frameMatch[1]).toLowerCase();
+  }
+  const queryMatch = String(endpoint).match(/[?&]slug=([^&#]+)/i);
+  if (queryMatch && queryMatch[1]) {
+    return decodeURIComponent(queryMatch[1]).toLowerCase();
+  }
+  if (typeof window !== 'undefined') {
+    const pathMatch = window.location.pathname.match(/^\/operator\/([^/?#]+)/i);
+    if (pathMatch && pathMatch[1]) {
+      return decodeURIComponent(pathMatch[1]).toLowerCase();
+    }
+  }
+  return '';
+}
+
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
   try {
@@ -19,9 +37,16 @@ async function request(endpoint, options = {}) {
       headers['Content-Type'] = 'application/json';
     }
     if (typeof sessionStorage !== 'undefined') {
-      const token = sessionStorage.getItem('ptsp_admin_token');
-      if (token) {
-        headers['X-Admin-Token'] = token;
+      const adminToken = sessionStorage.getItem('ptsp_admin_token');
+      if (adminToken) {
+        headers['X-Admin-Token'] = adminToken;
+      }
+      const deskSlug = resolveDeskSlug(endpoint);
+      const operatorToken =
+        (deskSlug ? sessionStorage.getItem(`ptsp_operator_token_${deskSlug}`) : '') ||
+        sessionStorage.getItem('ptsp_operator_token');
+      if (operatorToken) {
+        headers['X-Operator-Token'] = operatorToken;
       }
     }
 
@@ -68,10 +93,18 @@ export const apiClient = {
   },
 
   async verifyLoketPin(slug, pin) {
-    return request(`/api/frames/${slug}/verify-pin`, {
+    const res = await request(`/api/frames/${slug}/verify-pin`, {
       method: 'POST',
       body: JSON.stringify({ pin })
     });
+    if (res && res.token && typeof sessionStorage !== 'undefined') {
+      const cleanSlug = String(slug || '').toLowerCase();
+      if (cleanSlug) {
+        sessionStorage.setItem(`ptsp_operator_token_${cleanSlug}`, res.token);
+      }
+      sessionStorage.setItem('ptsp_operator_token', res.token);
+    }
+    return res;
   },
 
   async updateFrame(slug, frameData) {
@@ -155,17 +188,10 @@ export const apiClient = {
       formData.append('frameSlug', frameSlug);
     }
 
-    const url = `${API_BASE}/api/upload`;
-    const res = await fetch(url, {
+    return request('/api/upload', {
       method: 'POST',
       body: formData
     });
-
-    const data = await res.json();
-    if (!res.ok || data.success === false) {
-      throw new Error(data.message || `Upload failed with status ${res.status}`);
-    }
-    return data;
   },
 
   async resetFrameImage(slug, type) {
@@ -181,17 +207,10 @@ export const apiClient = {
       formData.append('media', file);
     });
 
-    const url = `${API_BASE}/api/frames/${encodeURIComponent(slug)}/gallery`;
-    const res = await fetch(url, {
+    return request(`/api/frames/${encodeURIComponent(slug)}/gallery`, {
       method: 'POST',
       body: formData
     });
-
-    const data = await res.json();
-    if (!res.ok || data.success === false) {
-      throw new Error(data.message || `Upload galeri gagal (HTTP ${res.status})`);
-    }
-    return data.data !== undefined ? data.data : data;
   },
 
   async toggleGalleryItem(slug, itemId, updates) {

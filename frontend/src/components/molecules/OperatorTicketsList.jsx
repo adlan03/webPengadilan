@@ -125,7 +125,8 @@ export function OperatorTicketsList({
 
   const handleRowClick = (ticket) => {
     if (!onJumpCall) return;
-    if ((ticket.serviceStatus || 'MENUNGGU') === 'DALAM_LAYANAN') return;
+    const s = ticket.serviceStatus || 'MENUNGGU';
+    if (s === 'DALAM_LAYANAN' || s === 'SELESAI') return;
     onJumpCall(ticket);
   };
 
@@ -259,12 +260,14 @@ export function OperatorTicketsList({
                     title={
                       isServing
                         ? 'Pengunjung ini sedang dalam layanan'
+                        : isDone
+                        ? 'Pelayanan pengunjung ini sudah selesai (gunakan tombol Panggil Ulang jika perlu)'
                         : `Klik untuk loncat pemanggilan ke ${ticket.formattedNumber} (${ticket.visitorName})`
                     }
                     style={{
                       borderBottom: '1px solid #F1F5F9',
                       background: rowBg,
-                      cursor: isServing ? 'default' : 'pointer',
+                      cursor: isServing || isDone ? 'default' : 'pointer',
                       transition: 'background 0.14s ease'
                     }}
                   >

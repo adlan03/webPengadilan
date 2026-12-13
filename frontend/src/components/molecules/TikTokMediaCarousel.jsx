@@ -21,23 +21,33 @@ export function TikTokMediaCarousel({
     prevItem: null,
     transitionKey: 0
   });
+  const [singleVideoFailed, setSingleVideoFailed] = useState(false);
   const clearPrevTimerRef = useRef(null);
+  const itemsRef = useRef(items);
+
+  useEffect(() => {
+    itemsRef.current = items;
+    setSingleVideoFailed(false);
+  }, [items]);
 
   const count = items.length;
   const safeIndex = count > 0 ? slideState.index % count : 0;
   const activeItem = count > 0 ? items[safeIndex] : null;
+  const activeItemId = activeItem?.id || '';
   const isVideo = activeItem?.mediaType === 'video';
   const currentEffect = TRANSITION_EFFECTS[slideState.transitionKey % TRANSITION_EFFECTS.length];
 
   const advanceSlide = useCallback(() => {
-    if (count <= 1) return;
+    const currentItems = itemsRef.current || [];
+    const currentCount = currentItems.length;
+    if (currentCount <= 1) return;
 
     setSlideState((prev) => {
-      const currIdx = prev.index % count;
-      const nextIdx = (currIdx + 1) % count;
+      const currIdx = prev.index % currentCount;
+      const nextIdx = (currIdx + 1) % currentCount;
       return {
         index: nextIdx,
-        prevItem: items[currIdx] || null,
+        prevItem: currentItems[currIdx] || null,
         transitionKey: prev.transitionKey + 1
       };
     });
@@ -48,7 +58,7 @@ export function TikTokMediaCarousel({
     clearPrevTimerRef.current = setTimeout(() => {
       setSlideState((prev) => ({ ...prev, prevItem: null }));
     }, 900);
-  }, [count, items]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -60,14 +70,14 @@ export function TikTokMediaCarousel({
 
   // Auto-advance images every 20 seconds (videos advance onEnded)
   useEffect(() => {
-    if (!activeItem || count <= 1 || isVideo) return undefined;
+    if (!activeItemId || count <= 1 || isVideo) return undefined;
 
     const timer = setTimeout(() => {
       advanceSlide();
     }, slideDurationMs);
 
     return () => clearTimeout(timer);
-  }, [activeItem, count, isVideo, slideDurationMs, advanceSlide, slideState.transitionKey]);
+  }, [activeItemId, count, isVideo, slideDurationMs, advanceSlide, slideState.transitionKey]);
 
   if (!activeItem) return null;
 
@@ -76,6 +86,31 @@ export function TikTokMediaCarousel({
     const objectFitStyle = mediaFit === 'contain' ? 'contain' : 'cover';
 
     if (item.mediaType === 'video') {
+      if (!isPrev && count === 1 && singleVideoFailed) {
+        return (
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              background: '#0F172A',
+              color: '#CBD5E1',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: 16,
+              textAlign: 'center'
+            }}
+          >
+            <Film size={28} color="#F59E0B" />
+            <div style={{ fontSize: '0.76rem', fontWeight: 700, lineHeight: 1.4 }}>
+              Video tidak didukung browser.<br />Gunakan format MP4 (H.264) atau WEBM.
+            </div>
+          </div>
+        );
+      }
+
       return (
         <video
           key={`${item.id}-${isPrev ? 'prev' : slideState.transitionKey}`}
@@ -85,7 +120,13 @@ export function TikTokMediaCarousel({
           playsInline
           loop={!isPrev && count === 1}
           onEnded={!isPrev && count > 1 ? advanceSlide : undefined}
-          onError={!isPrev && count > 1 ? advanceSlide : undefined}
+          onError={
+            !isPrev
+              ? count > 1
+                ? advanceSlide
+                : () => setSingleVideoFailed(true)
+              : undefined
+          }
           style={{
             width: '100%',
             height: '100%',

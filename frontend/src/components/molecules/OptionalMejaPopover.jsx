@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { apiClient } from '../../services/apiClient.js';
 import { Spinner } from '../atoms/Spinner.jsx';
 import {
@@ -17,12 +17,15 @@ const MAX_ACTIVE_FRAMES = 8;
 
 const BADGE_COLORS = {
   posbakum: '#0D9488',
-  bni: '#EA580C'
+  btn: '#EA580C'
 };
 
 export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
   const containerRef = useRef(null);
+  const buttonRef = useRef(null);
+  const popoverRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState(null);
   const [busySlug, setBusySlug] = useState(null);
   const [showCustomForm, setShowCustomForm] = useState(false);
   const [subCategory, setSubCategory] = useState('');
@@ -36,10 +39,68 @@ export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
   const activeFramesCount = (frames || []).filter((f) => f.enabled !== false).length;
   const activeOptionalCount = optionalFrames.filter((f) => f.enabled !== false).length;
 
+  const updatePopoverPosition = useCallback(() => {
+    if (!buttonRef.current || typeof window === 'undefined') return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(390, vw - 24);
+
+    // Hindari tertimpa sidebar kiri pada layar desktop
+    let minLeft = 12;
+    const sidebarEl = document.querySelector('.dashboard-sidebar');
+    if (sidebarEl) {
+      const sbRect = sidebarEl.getBoundingClientRect();
+      if (sbRect.height > 200 && sbRect.left <= 10 && sbRect.right < vw - width - 24) {
+        minLeft = Math.max(minLeft, Math.round(sbRect.right) + 12);
+      }
+    }
+
+    const maxLeft = Math.max(minLeft, vw - width - 16);
+    // Buka sejajar kiri tombol jika cukup ruang, jika mepet kanan sejajarkan kanan tombol
+    let preferredLeft = rect.left;
+    if (preferredLeft + width > vw - 16) {
+      preferredLeft = rect.right - width;
+    }
+    const clampedLeft = Math.max(minLeft, Math.min(preferredLeft, maxLeft));
+
+    const belowTop = rect.bottom + 8;
+    const spaceBelow = vh - belowTop - 16;
+    const top = spaceBelow >= 240 ? belowTop : Math.max(16, vh - Math.min(520, vh - 32) - 16);
+    const maxHeight = Math.max(240, vh - top - 16);
+
+    setPopoverStyle({
+      position: 'fixed',
+      top: Math.round(top),
+      left: Math.round(clampedLeft),
+      width: Math.round(width),
+      maxHeight: Math.round(maxHeight),
+      overflowY: 'auto',
+      zIndex: 1200
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    updatePopoverPosition();
+    const rafId = window.requestAnimationFrame(updatePopoverPosition);
+    window.addEventListener('resize', updatePopoverPosition);
+    window.addEventListener('scroll', updatePopoverPosition, true);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updatePopoverPosition);
+      window.removeEventListener('scroll', updatePopoverPosition, true);
+    };
+  }, [open, activeFramesCount, optionalFrames.length, showCustomForm, updatePopoverPosition]);
+
   useEffect(() => {
     if (!open) return undefined;
     const handleOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        (!popoverRef.current || !popoverRef.current.contains(e.target))
+      ) {
         setOpen(false);
         setConfirmDeleteSlug(null);
       }
@@ -117,6 +178,7 @@ export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
   return (
     <div ref={containerRef} style={{ position: 'relative', display: 'inline-block' }}>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         style={{
@@ -134,7 +196,7 @@ export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
           boxShadow: open ? '0 6px 16px rgba(37, 99, 235, 0.16)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
           transition: 'all 0.15s ease'
         }}
-        title="Aktifkan/sembunyikan Meja Posbakum, Bank BNI, atau tambah meja baru"
+        title="Aktifkan/sembunyikan Meja Posbakum, Bank BTN, atau tambah meja baru"
       >
         <Plus size={15} strokeWidth={2.8} />
         <span>Meja Opsional</span>
@@ -154,18 +216,15 @@ export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
         )}
       </button>
 
-      {open && (
+      {open && popoverStyle && (
         <div
+          ref={popoverRef}
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 10px)',
-            right: 0,
-            zIndex: 80,
-            width: 'min(390px, 92vw)',
+            ...popoverStyle,
             background: '#FFFFFF',
             borderRadius: 16,
             border: '1.5px solid #CBD5E1',
-            boxShadow: '0 20px 44px -10px rgba(15, 23, 42, 0.22)',
+            boxShadow: '0 20px 44px -10px rgba(15, 23, 42, 0.28)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -319,7 +378,7 @@ export function OptionalMejaPopover({ frames = [], currentSlug = '' }) {
                             textOverflow: 'ellipsis'
                           }}
                         >
-                          {item.serviceName} &bull; PIN: {item.pin || '6666'}
+                          {item.serviceName}
                         </div>
                       </div>
                     </div>

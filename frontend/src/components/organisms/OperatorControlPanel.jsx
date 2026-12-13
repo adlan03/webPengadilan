@@ -33,7 +33,8 @@ import {
   Users,
   Monitor,
   Scale,
-  BellRing
+  BellRing,
+  ShieldCheck
 } from 'lucide-react';
 
 export function OperatorControlPanel({ slug, onLogout }) {
@@ -75,9 +76,9 @@ export function OperatorControlPanel({ slug, onLogout }) {
   });
   const [deskAudioEnabled, setDeskAudioEnabled] = useState(() => {
     try {
-      return localStorage.getItem('ptsp_desk_audio') !== 'false';
+      return localStorage.getItem('ptsp_desk_audio') === 'true';
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -164,8 +165,17 @@ export function OperatorControlPanel({ slug, onLogout }) {
 
   if (!frame) {
     return (
-      <div style={{ padding: 40, textAlign: 'center', color: '#64748B', fontWeight: 700 }}>
-        Memuat data meja PTSP ({slug})...
+      <div style={{ padding: 40, textAlign: 'center', color: '#64748B', fontWeight: 700, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+        <span>
+          {frames.length > 0
+            ? `Meja "${slug}" tidak ditemukan atau telah dihapus.`
+            : `Memuat data meja PTSP (${slug})...`}
+        </span>
+        {frames.length > 0 && (
+          <a href="/operator/ecourt" className="btn btn-primary" style={{ textDecoration: 'none', padding: '8px 16px', fontSize: '0.84rem' }}>
+            Kembali ke MEJA 1 (E-COURT)
+          </a>
+        )}
       </div>
     );
   }
@@ -329,18 +339,37 @@ export function OperatorControlPanel({ slug, onLogout }) {
       )
     : '—';
 
-  const heroPersonName = activeService?.visitorName || calledOrCurrentTicket?.visitorName || '';
-  const heroPhotoUrl = activeService?.photoUrl || calledOrCurrentTicket?.photoUrl || '';
+  const heroPersonName = activeService?.visitorName || calledOrCurrentTicket?.visitorName || frame.lastCalledVisitorName || '';
+  const heroPhotoUrl = activeService?.photoUrl || calledOrCurrentTicket?.photoUrl || frame.lastCalledPhotoUrl || '';
   const isInactive = frame.isRest || currentStatus === 'ISTIRAHAT' || currentStatus === 'TUTUP' || currentStatus === 'BACK_OFFICE';
+  const isBackOfficePreview = currentStatus === 'TUTUP' || currentStatus === 'BACK_OFFICE';
   const isServingActive = Boolean(activeService?.startedAt) && !isInactive;
-  const isWithinCallWindow = !isInactive && Boolean(frame.lastCalledAt) && currentNum > 0 && elapsedCallSeconds < 30;
-  const isWithinLayaniWindow = isServingActive && elapsedServiceSeconds < 30;
+  const isWithinServiceFaceWindow = isServingActive && elapsedServiceSeconds < 10;
+  const serviceStartedMs = activeService?.startedAt ? Date.parse(activeService.startedAt) : NaN;
+  const lastCalledMs = frame.lastCalledAt ? Date.parse(frame.lastCalledAt) : NaN;
+  const wasRecalledDuringService =
+    isServingActive &&
+    !isNaN(lastCalledMs) &&
+    !isNaN(serviceStartedMs) &&
+    lastCalledMs > serviceStartedMs &&
+    elapsedCallSeconds < 10;
+  const isWithinCallWindow =
+    !isInactive &&
+    !isServingActive &&
+    Boolean(frame.lastCalledAt) &&
+    currentNum > 0 &&
+    elapsedCallSeconds < 30;
   const enabledGallery = Array.isArray(frame.gallery)
     ? frame.gallery.filter((item) => item && item.enabled !== false && item.url)
     : frame.displayMode === 'poster' && frame.posterUrl
     ? [{ id: `legacy-${frame.slug}`, url: frame.posterUrl, mediaType: 'image', title: 'Poster Meja', enabled: true }]
     : [];
-  const shouldShowGalleryPreview = !isInactive && enabledGallery.length > 0 && !isWithinCallWindow && !isWithinLayaniWindow;
+  const shouldShowGalleryPreview =
+    enabledGallery.length > 0 &&
+    (isInactive ||
+      (isServingActive
+        ? !isWithinServiceFaceWindow && !wasRecalledDuringService
+        : !isWithinCallWindow));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -559,52 +588,56 @@ export function OperatorControlPanel({ slug, onLogout }) {
       </div>
 
       {/* Horizontal Meja Switcher Pills + Quick Optional Meja Control */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        {frames
-          .filter((item) => item.enabled !== false || item.slug === frame.slug)
-          .map((item) => {
-            const isActive = item.slug === frame.slug;
-            const isHiddenOptional = item.enabled === false;
-            return (
-              <a
-                key={item.slug}
-                href={`/operator/${item.slug}`}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '9px 16px',
-                  borderRadius: 11,
-                  textDecoration: 'none',
-                  fontSize: '0.85rem',
-                  fontWeight: 800,
-                  background: isActive ? 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)' : '#FFFFFF',
-                  color: isActive ? '#FFFFFF' : '#334155',
-                  border: isActive ? '1.5px solid #1D4ED8' : isHiddenOptional ? '1.5px dashed #F59E0B' : '1px solid #E2E8F0',
-                  boxShadow: isActive ? '0 6px 16px rgba(37, 99, 235, 0.28)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
-                  transition: 'all 0.16s ease'
-                }}
-              >
-                <Monitor size={15} color={isActive ? '#FFFFFF' : '#64748B'} />
-                <span>{item.isOptional ? `${item.title} (${item.subCategory})` : item.title}</span>
-                {isHiddenOptional ? (
-                  <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.22)' : '#FEF3C7', color: isActive ? '#FFFFFF' : '#B45309', padding: '1px 6px', borderRadius: 999 }}>
-                    NONAKTIF
-                  </span>
-                ) : item.status === 'TUTUP' ? (
-                  <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.2)' : '#EEF2FF', color: isActive ? '#FFFFFF' : '#3730A3', padding: '1px 6px', borderRadius: 999 }}>
-                    BACK OFFICE
-                  </span>
-                ) : item.status === 'ISTIRAHAT' || item.isRest ? (
-                  <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.2)' : '#FFFBEB', color: isActive ? '#FFFFFF' : '#B45309', padding: '1px 6px', borderRadius: 999 }}>
-                    ISTIRAHAT
-                  </span>
-                ) : null}
-              </a>
-            );
-          })}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+          {frames
+            .filter((item) => item.enabled !== false || item.slug === frame.slug)
+            .map((item) => {
+              const isActive = item.slug === frame.slug;
+              const isHiddenOptional = item.enabled === false;
+              return (
+                <a
+                  key={item.slug}
+                  href={`/operator/${item.slug}`}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 14px',
+                    borderRadius: 11,
+                    textDecoration: 'none',
+                    fontSize: '0.84rem',
+                    fontWeight: 800,
+                    background: isActive ? 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)' : '#FFFFFF',
+                    color: isActive ? '#FFFFFF' : '#334155',
+                    border: isActive ? '1.5px solid #1D4ED8' : isHiddenOptional ? '1.5px dashed #F59E0B' : '1px solid #E2E8F0',
+                    boxShadow: isActive ? '0 6px 16px rgba(37, 99, 235, 0.28)' : '0 2px 6px rgba(15, 23, 42, 0.03)',
+                    transition: 'all 0.16s ease'
+                  }}
+                >
+                  <Monitor size={15} color={isActive ? '#FFFFFF' : '#64748B'} />
+                  <span>{item.isOptional ? `${item.title} (${item.subCategory})` : item.title}</span>
+                  {isHiddenOptional ? (
+                    <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.22)' : '#FEF3C7', color: isActive ? '#FFFFFF' : '#B45309', padding: '1px 6px', borderRadius: 999 }}>
+                      NONAKTIF
+                    </span>
+                  ) : item.status === 'TUTUP' ? (
+                    <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.2)' : '#EEF2FF', color: isActive ? '#FFFFFF' : '#3730A3', padding: '1px 6px', borderRadius: 999 }}>
+                      BACK OFFICE
+                    </span>
+                  ) : item.status === 'ISTIRAHAT' || item.isRest ? (
+                    <span style={{ fontSize: '0.62rem', background: isActive ? 'rgba(255,255,255,0.2)' : '#FFFBEB', color: isActive ? '#FFFFFF' : '#B45309', padding: '1px 6px', borderRadius: 999 }}>
+                      ISTIRAHAT
+                    </span>
+                  ) : null}
+                </a>
+              );
+            })}
+        </div>
 
-        <OptionalMejaPopover frames={frames} currentSlug={frame.slug} />
+        <div style={{ flexShrink: 0 }}>
+          <OptionalMejaPopover frames={frames} currentSlug={frame.slug} />
+        </div>
       </div>
 
       {frame.enabled === false && (
@@ -1094,17 +1127,119 @@ export function OperatorControlPanel({ slug, onLogout }) {
             {/* White Body */}
             <div style={{ padding: '20px 20px 20px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
               {shouldShowGalleryPreview ? (
-                <div style={{ width: '100%', height: 248, borderRadius: 12, overflow: 'hidden', border: '1px solid #E2E8F0', background: '#0F172A' }}>
-                  <TikTokMediaCarousel
-                    items={enabledGallery}
-                    mediaFit={frame.posterFit || 'cover'}
-                    slideDurationMs={20000}
-                    compact
-                  />
+                <div style={{ width: '100%', height: 260, borderRadius: 12, overflow: 'hidden', border: '1px solid #E2E8F0', background: '#0F172A', display: 'flex', flexDirection: 'column' }}>
+                  {isInactive && (
+                    <div
+                      style={{
+                        flexShrink: 0,
+                        background: isBackOfficePreview
+                          ? 'linear-gradient(90deg, #312E81 0%, #4338CA 100%)'
+                          : 'linear-gradient(90deg, #B45309 0%, #D97706 100%)',
+                        color: '#FFFFFF',
+                        padding: '5px 8px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexWrap: 'wrap',
+                        gap: 6,
+                        fontSize: '0.68rem',
+                        fontWeight: 900
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        {isBackOfficePreview ? <Briefcase size={12} /> : <Coffee size={12} />}
+                        <span>{isBackOfficePreview ? 'BACK OFFICE / RAPAT' : 'SEDANG ISTIRAHAT'}</span>
+                      </span>
+                      <span style={{ background: 'rgba(255,255,255,0.18)', color: '#FEF08A', padding: '1px 6px', borderRadius: 999, fontSize: '0.64rem' }}>
+                        Kembali {frame.restReturnTime || (isBackOfficePreview ? '14.30 WITA' : '13.00 WITA')}
+                      </span>
+                    </div>
+                  )}
+                  <div style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden' }}>
+                    <TikTokMediaCarousel
+                      items={enabledGallery}
+                      mediaFit={frame.posterFit || 'cover'}
+                      slideDurationMs={20000}
+                    />
+                  </div>
                 </div>
               ) : (
                 <>
                   <BadgeStatus status={isServingActive ? 'DALAM_LAYANAN' : currentStatus} isRest={frame.isRest} size="md" />
+
+                  {hasActiveQueue && !isInactive && heroPhotoUrl && (
+                    <div
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        maxWidth: 210,
+                        aspectRatio: '4 / 3',
+                        borderRadius: 14,
+                        overflow: 'hidden',
+                        border: isServingActive
+                          ? '2.5px solid #10B981'
+                          : isCalling
+                          ? '2.5px solid #F59E0B'
+                          : '2px solid #CBD5E1',
+                        boxShadow: '0 6px 16px rgba(15, 23, 42, 0.14)',
+                        background: '#0F172A'
+                      }}
+                    >
+                      <img
+                        src={apiClient.resolveAssetUrl(heroPhotoUrl)}
+                        alt={heroPersonName ? `Swafoto ${heroPersonName}` : 'Swafoto Pengambil Antrean'}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          objectPosition: 'center 20%',
+                          display: 'block'
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          top: 7,
+                          left: 7,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: isServingActive ? 'rgba(5, 150, 105, 0.92)' : 'rgba(15, 23, 42, 0.82)',
+                          color: '#FFFFFF',
+                          fontSize: '0.62rem',
+                          fontWeight: 800,
+                          letterSpacing: '0.4px',
+                          textTransform: 'uppercase'
+                        }}
+                      >
+                        <ShieldCheck size={11} />
+                        <span>Verifikasi Wajah</span>
+                      </div>
+                      {heroPersonName && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            padding: '16px 8px 6px 8px',
+                            background: 'linear-gradient(180deg, rgba(15,23,42,0) 0%, rgba(15,23,42,0.88) 100%)',
+                            color: '#FFFFFF',
+                            textAlign: 'center',
+                            fontSize: '0.8rem',
+                            fontWeight: 800,
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }}
+                        >
+                          {heroPersonName}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div style={{ textAlign: 'center', marginTop: 2 }}>
                     <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#64748B' }}>

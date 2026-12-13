@@ -18,9 +18,9 @@
       "serviceName": "Layanan Elektronik Court",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "13.00 WITA",
+      "restReturnTime": "14.30 WITA",
       "queueCurrent": 0,
-      "queueNext": 2,
+      "queueNext": 1,
       "officer": {
         "name": "Adlan Khalid",
         "role": "Petugas Meja E-Court",
@@ -30,16 +30,66 @@
       "posterUrl": "",
       "displayMode": "queue_info",
       "posterFit": "cover",
-      "lastCalledAt": "2026-12-08T16:31:54.249Z",
+      "lastCalledAt": null,
       "queueDigits": 2,
       "queueFormat": "",
       "activeService": null,
-      "gallery": [],
+      "gallery": [
+        {
+          "id": "med-1796956215930-0-kob92",
+          "url": "/uploads/images-1796956215903-383352961.jpeg",
+          "mediaType": "image",
+          "title": "images",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        },
+        {
+          "id": "med-1796956215930-1-p7vo1",
+          "url": "/uploads/images__1_-1796956215904-995306527.jpeg",
+          "mediaType": "image",
+          "title": "images (1)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        },
+        {
+          "id": "med-1796956215930-2-vqpsa",
+          "url": "/uploads/images__2_-1796956215906-397439980.jpeg",
+          "mediaType": "image",
+          "title": "images (2)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        },
+        {
+          "id": "med-1796956215930-3-bfnbc",
+          "url": "/uploads/images__3_-1796956215909-797112619.jpeg",
+          "mediaType": "image",
+          "title": "images (3)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        },
+        {
+          "id": "med-1796956215931-4-cb4b8",
+          "url": "/uploads/images__4_-1796956215913-280202824.jpeg",
+          "mediaType": "image",
+          "title": "images (4)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        },
+        {
+          "id": "med-1796956215931-5-em76z",
+          "url": "/uploads/images__5_-1796956215920-754176532.jpeg",
+          "mediaType": "image",
+          "title": "images (5)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:15.930Z"
+        }
+      ],
       "enabled": true,
       "isOptional": false,
       "isPresetOptional": false,
       "isCustom": false,
-      "lastCalledVisitorName": "anggunly"
+      "lastCalledVisitorName": "",
+      "lastCalledPhotoUrl": ""
     },
     {
       "id": "2",
@@ -66,12 +116,54 @@
       "queueDigits": 2,
       "posterFit": "cover",
       "activeService": null,
-      "gallery": [],
+      "gallery": [
+        {
+          "id": "med-1796955029222-0-uvuyd",
+          "url": "/uploads/images-1796955029189-956195940.jpeg",
+          "mediaType": "image",
+          "title": "images",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:10:29.222Z"
+        },
+        {
+          "id": "med-1796955029222-1-f51mi",
+          "url": "/uploads/images__1_-1796955029193-575529441.jpeg",
+          "mediaType": "image",
+          "title": "images (1)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:10:29.222Z"
+        },
+        {
+          "id": "med-1796955029222-3-cr9k8",
+          "url": "/uploads/images__3_-1796955029199-713660845.jpeg",
+          "mediaType": "image",
+          "title": "images (3)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:10:29.222Z"
+        },
+        {
+          "id": "med-1796955029222-4-klt00",
+          "url": "/uploads/images__4_-1796955029202-805964661.jpeg",
+          "mediaType": "image",
+          "title": "images (4)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:10:29.222Z"
+        },
+        {
+          "id": "med-1796955029222-5-1hfa5",
+          "url": "/uploads/images__5_-1796955029205-403551914.jpeg",
+          "mediaType": "image",
+          "title": "images (5)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:10:29.222Z"
+        }
+      ],
       "enabled": true,
       "isOptional": false,
       "isPresetOptional": false,
       "isCustom": false,
-      "lastCalledVisitorName": ""
+      "lastCalledVisitorName": "",
+      "lastCalledPhotoUrl": ""
     },
     {
       "id": "3",
@@ -83,7 +175,7 @@
       "serviceName": "Kepaniteraan Perdata",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "Besok 08.00 WITA",
+      "restReturnTime": "13.00 WITA",
       "queueCurrent": 0,
       "queueNext": 1,
       "officer": {
@@ -102,7 +194,57 @@
       "isCustom": false,
       "activeService": null,
       "lastCalledVisitorName": "",
-      "gallery": []
+      "gallery": [
+        {
+          "id": "med-1796956237626-0-l8sya",
+          "url": "/uploads/images-1796956237611-282254707.jpeg",
+          "mediaType": "image",
+          "title": "images",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        },
+        {
+          "id": "med-1796956237626-1-vbrlx",
+          "url": "/uploads/images__1_-1796956237611-950007317.jpeg",
+          "mediaType": "image",
+          "title": "images (1)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        },
+        {
+          "id": "med-1796956237626-2-pv1z0",
+          "url": "/uploads/images__2_-1796956237614-605005614.jpeg",
+          "mediaType": "image",
+          "title": "images (2)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        },
+        {
+          "id": "med-1796956237626-3-x727n",
+          "url": "/uploads/images__3_-1796956237616-852494366.jpeg",
+          "mediaType": "image",
+          "title": "images (3)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        },
+        {
+          "id": "med-1796956237626-4-fwya8",
+          "url": "/uploads/images__4_-1796956237618-163187126.jpeg",
+          "mediaType": "image",
+          "title": "images (4)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        },
+        {
+          "id": "med-1796956237626-5-1s1nj",
+          "url": "/uploads/images__5_-1796956237619-425192732.jpeg",
+          "mediaType": "image",
+          "title": "images (5)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:30:37.626Z"
+        }
+      ],
+      "lastCalledPhotoUrl": ""
     },
     {
       "id": "4",
@@ -114,7 +256,7 @@
       "serviceName": "Kesekretariatan & Umum",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "Besok 08.00 WITA",
+      "restReturnTime": "14.30 WITA",
       "queueCurrent": 0,
       "queueNext": 1,
       "officer": {
@@ -133,7 +275,58 @@
       "isCustom": false,
       "activeService": null,
       "lastCalledVisitorName": "",
-      "gallery": []
+      "gallery": [
+        {
+          "id": "med-1796956281044-0-y62o2",
+          "url": "/uploads/images-1796956281034-802336327.jpeg",
+          "mediaType": "image",
+          "title": "images",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        },
+        {
+          "id": "med-1796956281044-1-wrlgu",
+          "url": "/uploads/images__1_-1796956281034-696072957.jpeg",
+          "mediaType": "image",
+          "title": "images (1)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        },
+        {
+          "id": "med-1796956281044-2-fk3nz",
+          "url": "/uploads/images__2_-1796956281036-167617480.jpeg",
+          "mediaType": "image",
+          "title": "images (2)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        },
+        {
+          "id": "med-1796956281044-3-vfu7y",
+          "url": "/uploads/images__3_-1796956281037-131486257.jpeg",
+          "mediaType": "image",
+          "title": "images (3)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        },
+        {
+          "id": "med-1796956281044-4-a0q39",
+          "url": "/uploads/images__4_-1796956281038-599278764.jpeg",
+          "mediaType": "image",
+          "title": "images (4)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        },
+        {
+          "id": "med-1796956281044-5-xz6no",
+          "url": "/uploads/images__5_-1796956281039-836905285.jpeg",
+          "mediaType": "image",
+          "title": "images (5)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:21.044Z"
+        }
+      ],
+      "lastCalledPhotoUrl": "",
+      "posterFit": "cover"
     },
     {
       "id": "5",
@@ -145,7 +338,7 @@
       "serviceName": "Kepaniteraan Hukum",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "Besok 08.00 WITA",
+      "restReturnTime": "14.30 WITA",
       "queueCurrent": 0,
       "queueNext": 1,
       "officer": {
@@ -165,7 +358,57 @@
       "isPresetOptional": false,
       "isCustom": false,
       "lastCalledVisitorName": "",
-      "gallery": []
+      "gallery": [
+        {
+          "id": "med-1796956293293-0-5svnd",
+          "url": "/uploads/images-1796956293279-455186288.jpeg",
+          "mediaType": "image",
+          "title": "images",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        },
+        {
+          "id": "med-1796956293293-1-p1pe4",
+          "url": "/uploads/images__1_-1796956293279-891130015.jpeg",
+          "mediaType": "image",
+          "title": "images (1)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        },
+        {
+          "id": "med-1796956293293-2-u8017",
+          "url": "/uploads/images__2_-1796956293281-164788733.jpeg",
+          "mediaType": "image",
+          "title": "images (2)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        },
+        {
+          "id": "med-1796956293293-3-q5cqp",
+          "url": "/uploads/images__3_-1796956293282-327785603.jpeg",
+          "mediaType": "image",
+          "title": "images (3)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        },
+        {
+          "id": "med-1796956293293-4-zlfl0",
+          "url": "/uploads/images__4_-1796956293284-501560391.jpeg",
+          "mediaType": "image",
+          "title": "images (4)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        },
+        {
+          "id": "med-1796956293293-5-tsptp",
+          "url": "/uploads/images__5_-1796956293288-850775758.jpeg",
+          "mediaType": "image",
+          "title": "images (5)",
+          "enabled": true,
+          "createdAt": "2026-12-11T02:31:33.293Z"
+        }
+      ],
+      "lastCalledPhotoUrl": ""
     },
     {
       "id": "6",
@@ -177,7 +420,7 @@
       "serviceName": "Pos Bantuan Hukum",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "13.00 WITA",
+      "restReturnTime": "14.30 WITA",
       "queueCurrent": 0,
       "queueNext": 1,
       "queueDigits": 2,
@@ -192,19 +435,20 @@
       "isPresetOptional": true,
       "isCustom": false,
       "lastCalledAt": null,
-      "lastCalledVisitorName": ""
+      "lastCalledVisitorName": "",
+      "lastCalledPhotoUrl": ""
     },
     {
       "id": "7",
-      "slug": "bni",
+      "slug": "btn",
       "code": "G",
       "pin": "7777",
       "title": "MEJA 7",
-      "subCategory": "BANK BNI",
-      "serviceName": "Layanan Perbankan Bank BNI",
+      "subCategory": "BANK BTN",
+      "serviceName": "Layanan Perbankan Bank BTN",
       "status": "MELAYANI",
       "isRest": false,
-      "restReturnTime": "13.00 WITA",
+      "restReturnTime": "14.30 WITA",
       "queueCurrent": 0,
       "queueNext": 1,
       "queueDigits": 2,
@@ -219,34 +463,156 @@
       "isPresetOptional": true,
       "isCustom": false,
       "lastCalledAt": null,
-      "lastCalledVisitorName": ""
+      "lastCalledVisitorName": "",
+      "lastCalledPhotoUrl": ""
     }
   ],
-  "tickets": [
+  "tickets": [],
+  "serviceLogs": [
     {
-      "id": "tkt-1796747360197-1va1g",
+      "id": 1797161327740,
+      "ticketId": "tkt-1796955630608-706hb",
+      "frameSlug": "umum",
+      "loketTitle": "MEJA 4",
+      "subCategory": "UMUM",
+      "formattedNumber": "D-02",
+      "visitorName": "baco",
+      "whatsapp": "8626151511",
+      "photoUrl": "/uploads/swafoto-antrean-1796955620079-1796955630579-542474458.jpg",
+      "startedAt": "2026-12-13T10:51:59.589Z",
+      "endedAt": "2026-12-13T11:28:47.618Z",
+      "durationSeconds": 2208,
+      "dateKey": "2026-12-13",
+      "createdAt": "2026-12-13T11:28:47.740Z"
+    },
+    {
+      "id": 1797158439916,
+      "ticketId": "tkt-1796747360197-1va1g",
       "frameSlug": "ecourt",
       "loketTitle": "MEJA 1",
       "subCategory": "E-COURT",
-      "serviceName": "Layanan Elektronik Court",
-      "code": "A",
-      "ticketNumber": 1,
       "formattedNumber": "A-01",
       "visitorName": "anggunly",
       "whatsapp": "081245434516",
       "photoUrl": "/uploads/swafoto-antrean-1796747358585-1796747360032-609129049.jpg",
-      "serviceStatus": "SELESAI",
-      "calledAt": "2026-12-08T16:31:54.249Z",
-      "serviceStartedAt": "2026-12-08T16:31:58.458Z",
-      "serviceEndedAt": "2026-12-08T16:34:16.261Z",
-      "serviceDurationSeconds": 138,
-      "dateKey": "2026-12-09",
-      "dateFormatted": "Rabu, 9 Desember 2026",
-      "timeWita": "00.29.20 WITA",
-      "createdAt": "2026-12-08T16:29:20.101Z"
-    }
-  ],
-  "serviceLogs": [
+      "startedAt": "2026-12-13T10:40:34.178Z",
+      "endedAt": "2026-12-13T10:40:39.904Z",
+      "durationSeconds": 6,
+      "dateKey": "2026-12-13",
+      "createdAt": "2026-12-13T10:40:39.916Z"
+    },
+    {
+      "id": 1797158270808,
+      "ticketId": "tkt-1796747360197-1va1g",
+      "frameSlug": "ecourt",
+      "loketTitle": "MEJA 1",
+      "subCategory": "E-COURT",
+      "formattedNumber": "A-01",
+      "visitorName": "anggunly",
+      "whatsapp": "081245434516",
+      "photoUrl": "/uploads/swafoto-antrean-1796747358585-1796747360032-609129049.jpg",
+      "startedAt": "2026-12-11T02:54:33.323Z",
+      "endedAt": "2026-12-13T10:37:50.585Z",
+      "durationSeconds": 200597,
+      "dateKey": "2026-12-13",
+      "createdAt": "2026-12-13T10:37:50.808Z"
+    },
+    {
+      "id": 1796956545464,
+      "ticketId": "tkt-1796885390236-pgwzl",
+      "frameSlug": "ecourt",
+      "loketTitle": "MEJA 1",
+      "subCategory": "E-COURT",
+      "formattedNumber": "A-01",
+      "visitorName": "adlan",
+      "whatsapp": "08124050505",
+      "photoUrl": "/uploads/swafoto-antrean-1796885377548-1796885390104-757962179.jpg",
+      "startedAt": "2026-12-11T02:35:35.613Z",
+      "endedAt": "2026-12-11T02:35:45.458Z",
+      "durationSeconds": 10,
+      "dateKey": "2026-12-11",
+      "createdAt": "2026-12-11T02:35:45.464Z"
+    },
+    {
+      "id": 1796955743658,
+      "ticketId": "tkt-1796954938725-i79dz",
+      "frameSlug": "pidana",
+      "loketTitle": "MEJA 2",
+      "subCategory": "PIDANA",
+      "formattedNumber": "B-01",
+      "visitorName": "iwan",
+      "whatsapp": "085113338333",
+      "photoUrl": "/uploads/swafoto-antrean-1796954933731-1796954938591-462046775.jpg",
+      "startedAt": "2026-12-11T02:22:05.604Z",
+      "endedAt": "2026-12-11T02:22:23.651Z",
+      "durationSeconds": 18,
+      "dateKey": "2026-12-11",
+      "createdAt": "2026-12-11T02:22:23.658Z"
+    },
+    {
+      "id": 1796955704941,
+      "ticketId": "tkt-1796954938725-i79dz",
+      "frameSlug": "pidana",
+      "loketTitle": "MEJA 2",
+      "subCategory": "PIDANA",
+      "formattedNumber": "B-01",
+      "visitorName": "iwan",
+      "whatsapp": "085113338333",
+      "photoUrl": "/uploads/swafoto-antrean-1796954933731-1796954938591-462046775.jpg",
+      "startedAt": "2026-12-11T02:19:03.483Z",
+      "endedAt": "2026-12-11T02:21:44.935Z",
+      "durationSeconds": 161,
+      "dateKey": "2026-12-11",
+      "createdAt": "2026-12-11T02:21:44.941Z"
+    },
+    {
+      "id": 1796955694526,
+      "ticketId": "tkt-1796955583566-uq789",
+      "frameSlug": "umum",
+      "loketTitle": "MEJA 4",
+      "subCategory": "UMUM",
+      "formattedNumber": "D-01",
+      "visitorName": "syarif",
+      "whatsapp": "08211221",
+      "photoUrl": "/uploads/swafoto-antrean-1796955582337-1796955583440-698576061.jpg",
+      "startedAt": "2026-12-11T02:20:55.972Z",
+      "endedAt": "2026-12-11T02:21:34.517Z",
+      "durationSeconds": 39,
+      "dateKey": "2026-12-11",
+      "createdAt": "2026-12-11T02:21:34.526Z"
+    },
+    {
+      "id": 1796955010696,
+      "ticketId": "tkt-1796954938725-i79dz",
+      "frameSlug": "pidana",
+      "loketTitle": "MEJA 2",
+      "subCategory": "PIDANA",
+      "formattedNumber": "B-01",
+      "visitorName": "iwan",
+      "whatsapp": "085113338333",
+      "photoUrl": "/uploads/swafoto-antrean-1796954933731-1796954938591-462046775.jpg",
+      "startedAt": "2026-12-11T02:09:59.287Z",
+      "endedAt": "2026-12-11T02:10:10.689Z",
+      "durationSeconds": 11,
+      "dateKey": "2026-12-11",
+      "createdAt": "2026-12-11T02:10:10.697Z"
+    },
+    {
+      "id": 1796885456326,
+      "ticketId": "tkt-1796885390236-pgwzl",
+      "frameSlug": "ecourt",
+      "loketTitle": "MEJA 1",
+      "subCategory": "E-COURT",
+      "formattedNumber": "A-01",
+      "visitorName": "adlan",
+      "whatsapp": "08124050505",
+      "photoUrl": "/uploads/swafoto-antrean-1796885377548-1796885390104-757962179.jpg",
+      "startedAt": "2026-12-10T06:50:27.160Z",
+      "endedAt": "2026-12-10T06:50:56.318Z",
+      "durationSeconds": 29,
+      "dateKey": "2026-12-10",
+      "createdAt": "2026-12-10T06:50:56.326Z"
+    },
     {
       "id": 1796747656268,
       "ticketId": "tkt-1796747360197-1va1g",
@@ -265,6 +631,450 @@
     }
   ],
   "mediaUploads": [
+    {
+      "id": 1796956293327,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images (5).jpeg",
+      "filename": "images__5_-1796956293288-850775758.jpeg",
+      "url": "/uploads/images__5_-1796956293288-850775758.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50144,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.327Z"
+    },
+    {
+      "id": 1796956293323,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images (4).jpeg",
+      "filename": "images__4_-1796956293284-501560391.jpeg",
+      "url": "/uploads/images__4_-1796956293284-501560391.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 25800,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.323Z"
+    },
+    {
+      "id": 1796956293318,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images (3).jpeg",
+      "filename": "images__3_-1796956293282-327785603.jpeg",
+      "url": "/uploads/images__3_-1796956293282-327785603.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 69531,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.318Z"
+    },
+    {
+      "id": 1796956293313,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images (2).jpeg",
+      "filename": "images__2_-1796956293281-164788733.jpeg",
+      "url": "/uploads/images__2_-1796956293281-164788733.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50807,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.313Z"
+    },
+    {
+      "id": 1796956293307,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images (1).jpeg",
+      "filename": "images__1_-1796956293279-891130015.jpeg",
+      "url": "/uploads/images__1_-1796956293279-891130015.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 42439,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.307Z"
+    },
+    {
+      "id": 1796956293298,
+      "category": "gallery_image",
+      "frameSlug": "hukum",
+      "originalName": "images.jpeg",
+      "filename": "images-1796956293279-455186288.jpeg",
+      "url": "/uploads/images-1796956293279-455186288.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 51451,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:33.298Z"
+    },
+    {
+      "id": 1796956281081,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images (5).jpeg",
+      "filename": "images__5_-1796956281039-836905285.jpeg",
+      "url": "/uploads/images__5_-1796956281039-836905285.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50144,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.081Z"
+    },
+    {
+      "id": 1796956281076,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images (4).jpeg",
+      "filename": "images__4_-1796956281038-599278764.jpeg",
+      "url": "/uploads/images__4_-1796956281038-599278764.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 25800,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.076Z"
+    },
+    {
+      "id": 1796956281070,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images (3).jpeg",
+      "filename": "images__3_-1796956281037-131486257.jpeg",
+      "url": "/uploads/images__3_-1796956281037-131486257.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 69531,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.070Z"
+    },
+    {
+      "id": 1796956281062,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images (2).jpeg",
+      "filename": "images__2_-1796956281036-167617480.jpeg",
+      "url": "/uploads/images__2_-1796956281036-167617480.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50807,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.062Z"
+    },
+    {
+      "id": 1796956281057,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images (1).jpeg",
+      "filename": "images__1_-1796956281034-696072957.jpeg",
+      "url": "/uploads/images__1_-1796956281034-696072957.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 42439,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.057Z"
+    },
+    {
+      "id": 1796956281051,
+      "category": "gallery_image",
+      "frameSlug": "umum",
+      "originalName": "images.jpeg",
+      "filename": "images-1796956281034-802336327.jpeg",
+      "url": "/uploads/images-1796956281034-802336327.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 51451,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:31:21.051Z"
+    },
+    {
+      "id": 1796956237659,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images (5).jpeg",
+      "filename": "images__5_-1796956237619-425192732.jpeg",
+      "url": "/uploads/images__5_-1796956237619-425192732.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50144,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.659Z"
+    },
+    {
+      "id": 1796956237655,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images (4).jpeg",
+      "filename": "images__4_-1796956237618-163187126.jpeg",
+      "url": "/uploads/images__4_-1796956237618-163187126.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 25800,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.655Z"
+    },
+    {
+      "id": 1796956237650,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images (3).jpeg",
+      "filename": "images__3_-1796956237616-852494366.jpeg",
+      "url": "/uploads/images__3_-1796956237616-852494366.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 69531,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.650Z"
+    },
+    {
+      "id": 1796956237645,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images (2).jpeg",
+      "filename": "images__2_-1796956237614-605005614.jpeg",
+      "url": "/uploads/images__2_-1796956237614-605005614.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50807,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.645Z"
+    },
+    {
+      "id": 1796956237641,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images (1).jpeg",
+      "filename": "images__1_-1796956237611-950007317.jpeg",
+      "url": "/uploads/images__1_-1796956237611-950007317.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 42439,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.641Z"
+    },
+    {
+      "id": 1796956237631,
+      "category": "gallery_image",
+      "frameSlug": "perdata",
+      "originalName": "images.jpeg",
+      "filename": "images-1796956237611-282254707.jpeg",
+      "url": "/uploads/images-1796956237611-282254707.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 51451,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:37.631Z"
+    },
+    {
+      "id": 1796956215962,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images (5).jpeg",
+      "filename": "images__5_-1796956215920-754176532.jpeg",
+      "url": "/uploads/images__5_-1796956215920-754176532.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50144,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.962Z"
+    },
+    {
+      "id": 1796956215958,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images (4).jpeg",
+      "filename": "images__4_-1796956215913-280202824.jpeg",
+      "url": "/uploads/images__4_-1796956215913-280202824.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 25800,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.958Z"
+    },
+    {
+      "id": 1796956215952,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images (3).jpeg",
+      "filename": "images__3_-1796956215909-797112619.jpeg",
+      "url": "/uploads/images__3_-1796956215909-797112619.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 69531,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.952Z"
+    },
+    {
+      "id": 1796956215948,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images (2).jpeg",
+      "filename": "images__2_-1796956215906-397439980.jpeg",
+      "url": "/uploads/images__2_-1796956215906-397439980.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50807,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.948Z"
+    },
+    {
+      "id": 1796956215943,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images (1).jpeg",
+      "filename": "images__1_-1796956215904-995306527.jpeg",
+      "url": "/uploads/images__1_-1796956215904-995306527.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 42439,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.943Z"
+    },
+    {
+      "id": 1796956215935,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "images.jpeg",
+      "filename": "images-1796956215903-383352961.jpeg",
+      "url": "/uploads/images-1796956215903-383352961.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 51451,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:30:15.935Z"
+    },
+    {
+      "id": 1796955630582,
+      "category": "visitor_selfie",
+      "frameSlug": null,
+      "originalName": "swafoto-antrean-1796955620079.jpg",
+      "filename": "swafoto-antrean-1796955620079-1796955630579-542474458.jpg",
+      "url": "/uploads/swafoto-antrean-1796955620079-1796955630579-542474458.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 34975,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:20:30.582Z"
+    },
+    {
+      "id": 1796955583453,
+      "category": "visitor_selfie",
+      "frameSlug": null,
+      "originalName": "swafoto-antrean-1796955582337.jpg",
+      "filename": "swafoto-antrean-1796955582337-1796955583440-698576061.jpg",
+      "url": "/uploads/swafoto-antrean-1796955582337-1796955583440-698576061.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 35722,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:19:43.453Z"
+    },
+    {
+      "id": 1796955029266,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images (5).jpeg",
+      "filename": "images__5_-1796955029205-403551914.jpeg",
+      "url": "/uploads/images__5_-1796955029205-403551914.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50144,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:10:29.266Z"
+    },
+    {
+      "id": 1796955029257,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images (4).jpeg",
+      "filename": "images__4_-1796955029202-805964661.jpeg",
+      "url": "/uploads/images__4_-1796955029202-805964661.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 25800,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:10:29.257Z"
+    },
+    {
+      "id": 1796955029249,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images (3).jpeg",
+      "filename": "images__3_-1796955029199-713660845.jpeg",
+      "url": "/uploads/images__3_-1796955029199-713660845.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 69531,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:10:29.249Z"
+    },
+    {
+      "id": 1796955029237,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images (2).jpeg",
+      "filename": "images__2_-1796955029195-380703489.jpeg",
+      "url": "/uploads/images__2_-1796955029195-380703489.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 50807,
+      "isDeleted": true,
+      "createdAt": "2026-12-11T02:10:29.238Z"
+    },
+    {
+      "id": 1796955029233,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images (1).jpeg",
+      "filename": "images__1_-1796955029193-575529441.jpeg",
+      "url": "/uploads/images__1_-1796955029193-575529441.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 42439,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:10:29.233Z"
+    },
+    {
+      "id": 1796955029227,
+      "category": "gallery_image",
+      "frameSlug": "pidana",
+      "originalName": "images.jpeg",
+      "filename": "images-1796955029189-956195940.jpeg",
+      "url": "/uploads/images-1796955029189-956195940.jpeg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 51451,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:10:29.227Z"
+    },
+    {
+      "id": 1796954938602,
+      "category": "visitor_selfie",
+      "frameSlug": null,
+      "originalName": "swafoto-antrean-1796954933731.jpg",
+      "filename": "swafoto-antrean-1796954933731-1796954938591-462046775.jpg",
+      "url": "/uploads/swafoto-antrean-1796954933731-1796954938591-462046775.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 38565,
+      "isDeleted": false,
+      "createdAt": "2026-12-11T02:08:58.602Z"
+    },
+    {
+      "id": 1796885390116,
+      "category": "visitor_selfie",
+      "frameSlug": null,
+      "originalName": "swafoto-antrean-1796885377548.jpg",
+      "filename": "swafoto-antrean-1796885377548-1796885390104-757962179.jpg",
+      "url": "/uploads/swafoto-antrean-1796885377548-1796885390104-757962179.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 44850,
+      "isDeleted": false,
+      "createdAt": "2026-12-10T06:49:50.116Z"
+    },
+    {
+      "id": 1796885259561,
+      "category": "gallery_video",
+      "frameSlug": "ecourt",
+      "originalName": "clip1.mp4",
+      "filename": "clip1-1796885259551-291019206.mp4",
+      "url": "/uploads/clip1-1796885259551-291019206.mp4",
+      "mimeType": "video/mp4",
+      "sizeBytes": 8,
+      "isDeleted": false,
+      "createdAt": "2026-12-10T06:47:39.561Z"
+    },
+    {
+      "id": 1796885259558,
+      "category": "gallery_image",
+      "frameSlug": "ecourt",
+      "originalName": "poster1.png",
+      "filename": "poster1-1796885259548-362455930.png",
+      "url": "/uploads/poster1-1796885259548-362455930.png",
+      "mimeType": "image/png",
+      "sizeBytes": 4,
+      "isDeleted": true,
+      "createdAt": "2026-12-10T06:47:39.558Z"
+    },
+    {
+      "id": 1796885259212,
+      "category": "visitor_selfie",
+      "frameSlug": null,
+      "originalName": "selfie.jpg",
+      "filename": "selfie-1796885259201-384139945.jpg",
+      "url": "/uploads/selfie-1796885259201-384139945.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 6,
+      "isDeleted": false,
+      "createdAt": "2026-12-10T06:47:39.212Z"
+    },
     {
       "id": 1796747360045,
       "category": "visitor_selfie",

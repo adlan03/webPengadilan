@@ -108,7 +108,7 @@ export function AdminGlobalForm({ onLogout }) {
     setConfirmModal({
       isOpen: true,
       title: 'Ubah Status Seluruh Meja',
-      message: `Apakah Anda yakin ingin mengubah status operasional SELURUH 5 meja PTSP menjadi "${label}"?`,
+      message: `Apakah Anda yakin ingin mengubah status operasional SELURUH ${visibleFrames.length} meja PTSP aktif menjadi "${label}"?`,
       confirmText: 'Ya, Ubah Status',
       variant: status === 'TUTUP' ? 'danger' : 'warning',
       onConfirm: () => {
@@ -137,7 +137,7 @@ export function AdminGlobalForm({ onLogout }) {
     setPinModal({
       isOpen: true,
       frame,
-      newPin: frame.pin || '1111',
+      newPin: '',
       error: '',
       success: false
     });
@@ -164,7 +164,7 @@ export function AdminGlobalForm({ onLogout }) {
   };
 
   const handleToggleDigits = async (targetFrame) => {
-    const nextDigits = (targetFrame.queueDigits || 3) === 2 ? 3 : 2;
+    const nextDigits = (targetFrame.queueDigits || 2) === 2 ? 3 : 2;
     await updateFrame(targetFrame.slug, { queueDigits: nextDigits });
   };
 
@@ -193,8 +193,8 @@ export function AdminGlobalForm({ onLogout }) {
   const handleBulkReset = () => {
     setConfirmModal({
       isOpen: true,
-      title: 'Reset Seluruh Antrean',
-      message: 'PERINGATAN: Yakin ingin MERESET seluruh antrean harian (semua meja A-E) kembali ke 0?',
+      title: 'Reset Seluruh Antrean Harian',
+      message: `PERINGATAN: Yakin ingin MERESET seluruh antrean harian (${frames.length} meja beserta daftar pendaftar aktif) kembali mulai dari 01? Riwayat pelayanan yang sudah selesai tetap tersimpan di arsip.`,
       confirmText: 'Ya, Reset Semua Antrean',
       variant: 'danger',
       onConfirm: () => {
@@ -694,7 +694,7 @@ export function AdminGlobalForm({ onLogout }) {
         </button>
       </div>
 
-      {/* Tab 1: Monitoring Meja PTSP (Core + Opsional Posbakum/Bank BNI/Kustom) */}
+      {/* Tab 1: Monitoring Meja PTSP (Core + Opsional Posbakum/Bank BTN/Kustom) */}
       {activeMainTab === 'loket' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
@@ -891,8 +891,8 @@ export function AdminGlobalForm({ onLogout }) {
                       <span style={{ fontSize: '0.68rem', color: '#92400E', fontWeight: 800 }}>
                         PIN:
                       </span>
-                      <span style={{ fontSize: '0.74rem', color: '#B45309', fontWeight: 900, letterSpacing: '1px', fontVariantNumeric: 'tabular-nums' }}>
-                        {frame.pin || '1111'}
+                      <span style={{ fontSize: '0.74rem', color: '#B45309', fontWeight: 900, letterSpacing: '2px' }}>
+                        &bull;&bull;&bull;&bull;
                       </span>
                     </div>
 
@@ -1525,7 +1525,7 @@ export function AdminGlobalForm({ onLogout }) {
                   type="text"
                   value={pinModal.newPin}
                   onChange={(e) => setPinModal((prev) => ({ ...prev, newPin: e.target.value }))}
-                  placeholder="cth: 1111"
+                  placeholder="Masukkan PIN baru"
                   maxLength={10}
                   autoFocus
                   style={{
@@ -1544,7 +1544,7 @@ export function AdminGlobalForm({ onLogout }) {
               </div>
 
               <span style={{ fontSize: '0.7rem', color: '#64748B', lineHeight: 1.3 }}>
-                * Catatan: Operator meja ini wajib memasukkan PIN ini untuk membuka meja. Password Super Admin (<strong>@dmin123</strong>) tetap bisa dipakai sebagai Master Key.
+                * Catatan: Operator meja ini wajib memasukkan PIN ini untuk membuka meja. Kata sandi Super Admin tetap dapat dipakai sebagai Master Key.
               </span>
 
               <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>

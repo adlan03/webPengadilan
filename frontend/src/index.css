@@ -255,6 +255,46 @@ body {
   box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
 }
 
+.queue-box-container.is-compact {
+  margin: 2px 10px 4px 10px;
+}
+
+.queue-box-container.is-compact .queue-box-inner {
+  padding: 5px 6px;
+}
+
+.queue-box-container.is-compact .queue-number-animate {
+  font-size: clamp(1.85rem, 2.55vw, 2.85rem);
+}
+
+.videotron-grid.is-compact-grid .queue-box-container.is-compact .queue-number-animate {
+  font-size: clamp(1.55rem, 2.1vw, 2.35rem);
+}
+
+.videotron-grid.is-ultra-dense .queue-box-container.is-compact {
+  margin: 2px 6px 3px 6px;
+}
+
+.videotron-grid.is-ultra-dense .queue-box-container.is-compact .queue-number-animate {
+  font-size: clamp(1.35rem, 1.75vw, 2rem);
+}
+
+.visitor-selfie-frame {
+  border: 2px solid #CBD5E1;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.visitor-selfie-frame.is-serving {
+  border-color: #10B981;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+}
+
+.visitor-selfie-frame.is-calling {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 8px 20px rgba(220, 38, 38, 0.28);
+}
+
 .queue-box-inner {
   border-radius: 10px;
   padding: 8px 6px;

@@ -307,7 +307,7 @@ export function MediaGalleryManager({
               </span>
             </div>
             <div style={{ fontSize: '0.73rem', color: '#64748B', fontWeight: 600, marginTop: 1 }}>
-              Foto berganti otomatis <strong>20 dtk</strong> • Antrean tampil <strong>30 dtk</strong> saat klik Panggil / Layani
+              Foto berganti <strong>20 dtk</strong> • Swafoto &amp; antrean tampil <strong>30 dtk</strong> saat Panggil &amp; <strong>10 dtk</strong> saat Layani
             </div>
           </div>
         </div>

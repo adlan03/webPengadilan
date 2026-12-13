@@ -1,22 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useVideotron } from '../../context/VideotronContext.jsx';
 import { VideotronLayout } from '../templates/VideotronLayout.jsx';
 import { LoketFrameCard } from '../organisms/LoketFrameCard.jsx';
 import { Spinner } from '../atoms/Spinner.jsx';
 import { socketClient } from '../../services/socketClient.js';
+import { apiClient } from '../../services/apiClient.js';
 import { audioAnnouncer, unlockAudio } from '../../utils/audioAnnouncer.js';
-import { Volume2, VolumeX, BellRing, Sparkles } from 'lucide-react';
+import { Volume2, VolumeX, BellRing } from 'lucide-react';
 
 export function DisplayPage() {
   const { frames, settings, loading, recentCall } = useVideotron();
   const [audioUnlocked, setAudioUnlocked] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [activeAnnouncement, setActiveAnnouncement] = useState(null);
+  const announcementIdRef = useRef(0);
+  const hideBannerTimerRef = useRef(null);
 
   // Fungsi untuk mengaktifkan izin audio di peramban (Browser Autoplay Unlock)
-  const handleUnlockAudio = () => {
+  const handleUnlockAudio = (playConfirmBeep = false) => {
     try {
-      unlockAudio();
+      unlockAudio({ playConfirmBeep });
       setAudioUnlocked(true);
     } catch (e) {
       console.debug('[Audio] Unlock error:', e);
@@ -41,21 +44,54 @@ export function DisplayPage() {
 
   useEffect(() => {
     // Dengarkan event panggilan antrean langsung dari socket
-    const handleQueueCalled = ({ slug, frame, visitorName }) => {
+    const handleQueueCalled = ({ slug, frame, visitorName, photoUrl }) => {
       if (!frame) return;
       const calledVisitorName =
         visitorName || frame.lastCalledVisitorName || frame.activeService?.visitorName || '';
+      const calledPhotoUrl =
+        photoUrl || frame.lastCalledPhotoUrl || frame.activeService?.photoUrl || '';
 
-      setActiveAnnouncement({
+      const callId = ++announcementIdRef.current;
+      const announcementPayload = {
+        id: callId,
         slug,
         visitorName: calledVisitorName,
+        photoUrl: calledPhotoUrl,
         code: frame.code || 'A',
         num: frame.queueCurrent || 0,
         title: frame.title || 'MEJA',
         serviceName: frame.subCategory || frame.serviceName || ''
-      });
+      };
 
-      // Enqueue panggilan suara berbahasa Indonesia
+      const showBanner = () => {
+        if (hideBannerTimerRef.current) {
+          clearTimeout(hideBannerTimerRef.current);
+          hideBannerTimerRef.current = null;
+        }
+        setActiveAnnouncement(announcementPayload);
+      };
+
+      const scheduleHideBanner = (delayMs = 1000) => {
+        if (hideBannerTimerRef.current) {
+          clearTimeout(hideBannerTimerRef.current);
+        }
+        hideBannerTimerRef.current = setTimeout(() => {
+          setActiveAnnouncement((prev) => (prev && prev.id === callId ? null : prev));
+        }, delayMs);
+      };
+
+      if (!audioAnnouncer.isAudioEnabled()) {
+        // Jika suara TV sedang disenyapkan, tetap tampilkan banner visual 4 detik
+        showBanner();
+        scheduleHideBanner(4000);
+        return;
+      }
+
+      // Sinkronkan banner dengan antrean audio agar 2 panggilan berdekatan tidak saling menghapus
+      if (!audioAnnouncer.isProcessing && audioAnnouncer.queue.length === 0) {
+        showBanner();
+      }
+
       audioAnnouncer.enqueueCall({
         visitorName: calledVisitorName,
         code: frame.code || 'A',
@@ -63,8 +99,11 @@ export function DisplayPage() {
         digits: frame.queueDigits || 2,
         loketTitle: frame.title || 'Meja 1',
         serviceName: frame.subCategory || frame.serviceName || '',
+        onStart: () => {
+          showBanner();
+        },
         onEnd: () => {
-          setTimeout(() => setActiveAnnouncement(null), 1000);
+          scheduleHideBanner(1000);
         }
       });
     };
@@ -72,6 +111,7 @@ export function DisplayPage() {
     const unsubCalled = socketClient.on('queue:called', handleQueueCalled);
     return () => {
       if (typeof unsubCalled === 'function') unsubCalled();
+      if (hideBannerTimerRef.current) clearTimeout(hideBannerTimerRef.current);
     };
   }, []);
 
@@ -137,7 +177,7 @@ export function DisplayPage() {
         {!audioUnlocked ? (
           <button
             type="button"
-            onClick={handleUnlockAudio}
+            onClick={() => handleUnlockAudio(true)}
             style={{
               padding: '8px 16px',
               borderRadius: 20,
@@ -197,31 +237,54 @@ export function DisplayPage() {
             zIndex: 99999,
             background: 'linear-gradient(135deg, #7F1D1D 0%, #450A0A 100%)',
             border: '2.5px solid #FDE047',
-            borderRadius: 50,
-            padding: '10px 28px',
+            borderRadius: activeAnnouncement.photoUrl ? 20 : 50,
+            padding: activeAnnouncement.photoUrl ? '10px 24px 10px 12px' : '10px 28px',
             color: '#FFFFFF',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(253, 224, 71, 0.4)',
             display: 'flex',
             alignItems: 'center',
             gap: 14,
+            maxWidth: '92vw',
             animation: 'slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1)'
           }}
         >
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: '50%',
-              background: '#FDE047',
-              color: '#450A0A',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              animation: 'spin-slow 4s linear infinite'
-            }}
-          >
-            <BellRing size={18} />
-          </div>
+          {activeAnnouncement.photoUrl ? (
+            <img
+              src={apiClient.resolveAssetUrl(activeAnnouncement.photoUrl)}
+              alt={activeAnnouncement.visitorName ? `Swafoto ${activeAnnouncement.visitorName}` : 'Swafoto Pengambil Antrean'}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 14,
+                objectFit: 'cover',
+                objectPosition: 'center 20%',
+                border: '2.5px solid #FDE047',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
+                flexShrink: 0,
+                background: '#0F172A'
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: '50%',
+                background: '#FDE047',
+                color: '#450A0A',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                animation: 'spin-slow 4s linear infinite'
+              }}
+            >
+              <BellRing size={18} />
+            </div>
+          )}
           <div>
             <span style={{ fontSize: '0.78rem', color: '#FDE047', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '1px' }}>
               Panggilan Sedang Berlangsung:

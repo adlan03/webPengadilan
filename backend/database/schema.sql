@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS `settings` (
 
 -- ----------------------------------------------------------------------------
 -- 2. TABEL MEJA LAYANAN PTSP (`frames`)
---    Mencakup Meja 1-5 inti + Meja 6 (Posbakum) & Meja 7 (Bank BNI) opsional
+--    Mencakup Meja 1-5 inti + Meja 6 (Posbakum) & Meja 7 (Bank BTN) opsional
 --    serta meja kustom tambahan.
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `frames` (
@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS `frames` (
   `display_mode` VARCHAR(32) NOT NULL DEFAULT 'queue_info',
   `last_called_at` VARCHAR(40) NULL,
   `last_called_visitor_name` VARCHAR(120) NOT NULL DEFAULT '',
+  `last_called_photo_url` VARCHAR(255) NOT NULL DEFAULT '',
   `active_service_json` LONGTEXT NULL,
   `enabled` TINYINT(1) NOT NULL DEFAULT 1,
   `is_optional` TINYINT(1) NOT NULL DEFAULT 0,
@@ -196,7 +197,7 @@ INSERT IGNORE INTO `frames` (
   ('4', 'umum',     'D', '4444', 'MEJA 4', 'UMUM',     'Sub Bagian Umum & Keuangan',  'MELAYANI', 0, '13.00 WITA', 0, 1, 2, 'cover', 'queue_info', 1, 0, 0, 0, 4),
   ('5', 'hukum',    'E', '5555', 'MEJA 5', 'HUKUM',    'Kepaniteraan Hukum',          'MELAYANI', 0, '13.00 WITA', 0, 1, 2, 'cover', 'queue_info', 1, 0, 0, 0, 5),
   ('6', 'posbakum', 'F', '6666', 'MEJA 6', 'POSBAKUM', 'Pos Bantuan Hukum',           'MELAYANI', 0, '13.00 WITA', 0, 1, 2, 'cover', 'queue_info', 0, 1, 1, 0, 6),
-  ('7', 'bni',      'G', '7777', 'MEJA 7', 'BANK BNI', 'Layanan Perbankan Bank BNI',  'MELAYANI', 0, '13.00 WITA', 0, 1, 2, 'cover', 'queue_info', 0, 1, 1, 0, 7);
+  ('7', 'btn',      'G', '7777', 'MEJA 7', 'BANK BTN', 'Layanan Perbankan Bank BTN',  'MELAYANI', 0, '13.00 WITA', 0, 1, 2, 'cover', 'queue_info', 0, 1, 1, 0, 7);
 
 -- ============================================================================
 -- CONTOH QUERY REKAP / LAPORAN UNTUK KLIEN & ADMIN

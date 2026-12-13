@@ -30,7 +30,7 @@ const DEFAULT_FRAMES = [
   { id: '4', slug: 'umum', code: 'D', pin: '4444', title: 'MEJA 4', subCategory: 'UMUM', serviceName: 'Sub Bagian Umum & Keuangan', enabled: true, isOptional: false, isPresetOptional: false, isCustom: false },
   { id: '5', slug: 'hukum', code: 'E', pin: '5555', title: 'MEJA 5', subCategory: 'HUKUM', serviceName: 'Kepaniteraan Hukum', enabled: true, isOptional: false, isPresetOptional: false, isCustom: false },
   { id: '6', slug: 'posbakum', code: 'F', pin: '6666', title: 'MEJA 6', subCategory: 'POSBAKUM', serviceName: 'Pos Bantuan Hukum', enabled: false, isOptional: true, isPresetOptional: true, isCustom: false },
-  { id: '7', slug: 'bni', code: 'G', pin: '7777', title: 'MEJA 7', subCategory: 'BANK BNI', serviceName: 'Layanan Perbankan Bank BNI', enabled: false, isOptional: true, isPresetOptional: true, isCustom: false }
+  { id: '7', slug: 'btn', code: 'G', pin: '7777', title: 'MEJA 7', subCategory: 'BANK BTN', serviceName: 'Layanan Perbankan Bank BTN', enabled: false, isOptional: true, isPresetOptional: true, isCustom: false }
 ];
 
 const TABLE_DDL_STATEMENTS = [
@@ -67,6 +67,7 @@ const TABLE_DDL_STATEMENTS = [
     \`display_mode\` VARCHAR(32) NOT NULL DEFAULT 'queue_info',
     \`last_called_at\` VARCHAR(40) NULL,
     \`last_called_visitor_name\` VARCHAR(120) NOT NULL DEFAULT '',
+    \`last_called_photo_url\` VARCHAR(255) NOT NULL DEFAULT '',
     \`active_service_json\` LONGTEXT NULL,
     \`enabled\` TINYINT(1) NOT NULL DEFAULT 1,
     \`is_optional\` TINYINT(1) NOT NULL DEFAULT 0,
@@ -228,6 +229,17 @@ export class MySqlStorageRepository {
         await conn.query(ddl);
       }
 
+      // Safe schema migration for existing frames table missing last_called_photo_url
+      const [photoColRows] = await conn.query(
+        `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'frames' AND COLUMN_NAME = 'last_called_photo_url'`
+      );
+      if (!photoColRows || photoColRows.length === 0) {
+        await conn.query(
+          `ALTER TABLE \`frames\` ADD COLUMN \`last_called_photo_url\` VARCHAR(255) NOT NULL DEFAULT '' AFTER \`last_called_visitor_name\``
+        );
+      }
+
       // Seed default settings if absent
       await conn.query(
         `INSERT IGNORE INTO \`settings\`
@@ -243,7 +255,18 @@ export class MySqlStorageRepository {
         ]
       );
 
-      // Seed default frames (5 core + 2 optional Posbakum & Bank BNI) if absent
+      // Safe migration: rename legacy 'bni' preset to 'btn' (Bank BTN)
+      const [btnCheck] = await conn.query("SELECT `id` FROM `frames` WHERE `slug` = 'btn' LIMIT 1");
+      if (!btnCheck || btnCheck.length === 0) {
+        await conn.query(
+          "UPDATE `frames` SET `slug` = 'btn', `sub_category` = 'BANK BTN', `service_name` = 'Layanan Perbankan Bank BTN' WHERE `slug` = 'bni'"
+        );
+        await conn.query(
+          "UPDATE `tickets` SET `frame_slug` = 'btn', `sub_category` = 'BANK BTN', `service_name` = 'Layanan Perbankan Bank BTN' WHERE `frame_slug` = 'bni'"
+        );
+      }
+
+      // Seed default frames (5 core + 2 optional Posbakum & Bank BTN) if absent
       for (let i = 0; i < DEFAULT_FRAMES.length; i += 1) {
         const f = DEFAULT_FRAMES[i];
         await conn.query(
@@ -317,6 +340,7 @@ export class MySqlStorageRepository {
       displayMode: row.display_mode || 'queue_info',
       lastCalledAt: row.last_called_at || null,
       lastCalledVisitorName: row.last_called_visitor_name || '',
+      lastCalledPhotoUrl: row.last_called_photo_url || '',
       activeService: safeJsonParse(row.active_service_json, null),
       enabled: Boolean(row.enabled),
       isOptional: Boolean(row.is_optional),
@@ -416,9 +440,9 @@ export class MySqlStorageRepository {
             (\`id\`, \`slug\`, \`code\`, \`pin\`, \`title\`, \`sub_category\`, \`service_name\`, \`service_info\`,
              \`status\`, \`is_rest\`, \`rest_return_time\`, \`queue_current\`, \`queue_next\`, \`queue_digits\`,
              \`queue_format\`, \`poster_url\`, \`poster_fit\`, \`display_mode\`, \`last_called_at\`,
-             \`last_called_visitor_name\`, \`active_service_json\`, \`enabled\`, \`is_optional\`,
+             \`last_called_visitor_name\`, \`last_called_photo_url\`, \`active_service_json\`, \`enabled\`, \`is_optional\`,
              \`is_preset_optional\`, \`is_custom\`, \`sort_order\`)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE
             \`code\` = VALUES(\`code\`),
             \`pin\` = VALUES(\`pin\`),
@@ -438,6 +462,7 @@ export class MySqlStorageRepository {
             \`display_mode\` = VALUES(\`display_mode\`),
             \`last_called_at\` = VALUES(\`last_called_at\`),
             \`last_called_visitor_name\` = VALUES(\`last_called_visitor_name\`),
+            \`last_called_photo_url\` = VALUES(\`last_called_photo_url\`),
             \`active_service_json\` = VALUES(\`active_service_json\`),
             \`enabled\` = VALUES(\`enabled\`),
             \`is_optional\` = VALUES(\`is_optional\`),
@@ -465,6 +490,7 @@ export class MySqlStorageRepository {
             f.displayMode || 'queue_info',
             f.lastCalledAt || null,
             f.lastCalledVisitorName || '',
+            f.lastCalledPhotoUrl || '',
             f.activeService ? JSON.stringify(f.activeService) : null,
             f.enabled === false ? 0 : 1,
             f.isOptional ? 1 : 0,

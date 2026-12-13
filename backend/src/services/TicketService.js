@@ -1,3 +1,6 @@
+import path from 'path';
+import fs from 'fs/promises';
+import { config } from '../config/index.js';
 import { storageRepository } from '../repositories/StorageManager.js';
 
 function sanitizeString(str, maxLength = 120) {
@@ -123,68 +126,113 @@ export class TicketService {
     }
 
     const cleanPhotoUrl = sanitizePhotoUrl(photoUrl);
+    if (!cleanPhotoUrl) {
+      const err = new Error('Swafoto pengambil antrean wajib diambil sebelum mendapatkan nomor antrean.');
+      err.statusCode = 400;
+      throw err;
+    }
 
-    return await this.repository.createTicketAtomic((data) => {
-      const frames = Array.isArray(data.frames) ? data.frames : [];
-      const frame = frames.find((f) => (f.slug || '').toLowerCase() === cleanSlug);
-      if (!frame) {
-        const err = new Error(`Tujuan layanan '${cleanSlug}' tidak ditemukan.`);
-        err.statusCode = 404;
-        throw err;
-      }
+    try {
+      return await this.repository.createTicketAtomic((data) => {
+        const frames = Array.isArray(data.frames) ? data.frames : [];
+        const frame = frames.find((f) => (f.slug || '').toLowerCase() === cleanSlug);
+        if (!frame) {
+          const err = new Error(`Tujuan layanan '${cleanSlug}' tidak ditemukan.`);
+          err.statusCode = 404;
+          throw err;
+        }
 
-      if (frame.enabled === false) {
-        const err = new Error(`${frame.title} (${frame.subCategory}) saat ini tidak aktif.`);
-        err.statusCode = 400;
-        throw err;
-      }
+        if (frame.enabled === false) {
+          const err = new Error(`${frame.title} (${frame.subCategory}) saat ini tidak aktif.`);
+          err.statusCode = 400;
+          throw err;
+        }
 
-      if (frame.status === 'TUTUP') {
-        const err = new Error(`${frame.title} (${frame.subCategory}) saat ini sedang BACK OFFICE / RAPAT dan sementara belum menerima antrean.`);
-        err.statusCode = 400;
-        throw err;
-      }
+        if (frame.status === 'TUTUP') {
+          const err = new Error(`${frame.title} (${frame.subCategory}) saat ini sedang BACK OFFICE / RAPAT dan sementara belum menerima antrean.`);
+          err.statusCode = 400;
+          throw err;
+        }
 
-      const now = new Date();
-      const { dateKey, dateFormatted, timeWita } = getWitaDateParts(now);
+        const now = new Date();
+        const { dateKey, dateFormatted, timeWita } = getWitaDateParts(now);
 
-      const existingTickets = Array.isArray(data.tickets) ? data.tickets : [];
-      const maxTodayForLoket = existingTickets
-        .filter((t) => t.frameSlug === frame.slug && t.dateKey === dateKey)
-        .reduce((max, t) => Math.max(max, parseInt(t.ticketNumber, 10) || 0), 0);
+        const existingTickets = Array.isArray(data.tickets) ? data.tickets : [];
+        const maxTodayForLoket = existingTickets
+          .filter((t) => t.frameSlug === frame.slug && t.dateKey === dateKey)
+          .reduce((max, t) => Math.max(max, parseInt(t.ticketNumber, 10) || 0), 0);
 
-      const currentServing = parseInt(frame.queueCurrent, 10) || 0;
-      const nextNum = Math.max(maxTodayForLoket, currentServing) + 1;
-      const formattedNumber = formatQueueNumber(
-        frame.code || 'A',
-        nextNum,
-        frame.queueDigits ?? 2,
-        frame.queueFormat || ''
+        // Hanya hitung queueCurrent jika aktivitas terakhir meja memang terjadi pada hari WITA yang sama
+        // agar saat pergantian hari nomor antrean otomatis mulai ulang dari 01
+        const frameActivityIso = frame.activeService?.startedAt || frame.lastCalledAt || '';
+        const frameActivityDateKey =
+          frameActivityIso && !isNaN(Date.parse(frameActivityIso))
+            ? getWitaDateParts(new Date(frameActivityIso)).dateKey
+            : '';
+        const currentServing =
+          frameActivityDateKey === dateKey ? parseInt(frame.queueCurrent, 10) || 0 : 0;
+
+        const nextNum = Math.max(maxTodayForLoket, currentServing) + 1;
+        const formattedNumber = formatQueueNumber(
+          frame.code || 'A',
+          nextNum,
+          frame.queueDigits ?? 2,
+          frame.queueFormat || ''
+        );
+
+        return {
+          id: `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          frameSlug: frame.slug,
+          loketTitle: frame.title,
+          subCategory: frame.subCategory,
+          serviceName: frame.serviceName || '',
+          code: frame.code || 'A',
+          ticketNumber: nextNum,
+          formattedNumber,
+          visitorName: cleanName,
+          whatsapp: cleanWa,
+          photoUrl: cleanPhotoUrl,
+          serviceStatus: 'MENUNGGU',
+          calledAt: null,
+          serviceStartedAt: null,
+          serviceEndedAt: null,
+          serviceDurationSeconds: null,
+          dateKey,
+          dateFormatted,
+          timeWita,
+          createdAt: now.toISOString()
+        };
+      });
+    } catch (err) {
+      // Hapus file swafoto yatim bila pembuatan tiket ditolak (misal meja baru saja masuk mode TUTUP)
+      await this._cleanupUnusedPhotoIfUnreferenced(cleanPhotoUrl);
+      throw err;
+    }
+  }
+
+  async _cleanupUnusedPhotoIfUnreferenced(photoUrl) {
+    if (!photoUrl || !photoUrl.startsWith('/uploads/')) return;
+    try {
+      const data = await this.repository.readAll();
+      const usedInTickets = (data.tickets || []).some((t) => t.photoUrl === photoUrl);
+      const usedInFrames = (data.frames || []).some(
+        (f) => f.lastCalledPhotoUrl === photoUrl || f.activeService?.photoUrl === photoUrl
       );
-
-      return {
-        id: `tkt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        frameSlug: frame.slug,
-        loketTitle: frame.title,
-        subCategory: frame.subCategory,
-        serviceName: frame.serviceName || '',
-        code: frame.code || 'A',
-        ticketNumber: nextNum,
-        formattedNumber,
-        visitorName: cleanName,
-        whatsapp: cleanWa,
-        photoUrl: cleanPhotoUrl,
-        serviceStatus: 'MENUNGGU',
-        calledAt: null,
-        serviceStartedAt: null,
-        serviceEndedAt: null,
-        serviceDurationSeconds: null,
-        dateKey,
-        dateFormatted,
-        timeWita,
-        createdAt: now.toISOString()
-      };
-    });
+      let usedInLogs = false;
+      if (typeof this.repository.getServiceLogs === 'function') {
+        const logs = await this.repository.getServiceLogs({ limit: 1000 });
+        usedInLogs = (logs || []).some((l) => l.photoUrl === photoUrl);
+      }
+      if (!usedInTickets && !usedInFrames && !usedInLogs) {
+        const filePath = path.join(config.uploadDir, path.basename(photoUrl));
+        await fs.unlink(filePath).catch(() => {});
+        if (typeof this.repository.markMediaDeleted === 'function') {
+          await this.repository.markMediaDeleted(photoUrl).catch(() => {});
+        }
+      }
+    } catch {
+      // Non-critical cleanup error
+    }
   }
 
   async jumpCallTicket(slug, ticketId) {
@@ -195,7 +243,9 @@ export class TicketService {
       throw err;
     }
 
-    return await this.repository.mutateDataAtomic((data) => {
+    let prevServiceLogPayload = null;
+
+    const result = await this.repository.mutateDataAtomic((data) => {
       const frameIdx = data.frames.findIndex((f) => (f.slug || '').toLowerCase() === cleanSlug);
       if (frameIdx === -1) {
         const err = new Error(`Meja '${cleanSlug}' tidak ditemukan.`);
@@ -210,8 +260,43 @@ export class TicketService {
         throw err;
       }
 
-      const now = new Date().toISOString();
+      const nowDate = new Date();
+      const now = nowDate.toISOString();
+      const { dateKey } = getWitaDateParts(nowDate);
       const frame = data.frames[frameIdx];
+
+      // Jika meja masih memiliki activeService untuk pengunjung LAIN, selesaikan otomatis & arsipkan
+      // agar layar Videotron tidak pernah mencampur nomor baru dengan wajah pengunjung sebelumnya!
+      let nextActiveService = frame.activeService || null;
+      if (frame.activeService && frame.activeService.startedAt && frame.activeService.ticketId !== ticket.id) {
+        const prevStartedMs = Date.parse(frame.activeService.startedAt);
+        const prevDuration = isNaN(prevStartedMs)
+          ? 1
+          : Math.max(1, Math.round((nowDate.getTime() - prevStartedMs) / 1000));
+        const prevTicket = frame.activeService.ticketId
+          ? data.tickets.find((t) => t.id === frame.activeService.ticketId)
+          : null;
+        if (prevTicket) {
+          prevTicket.serviceStatus = 'SELESAI';
+          prevTicket.serviceEndedAt = now;
+          prevTicket.serviceDurationSeconds = prevDuration;
+        }
+        prevServiceLogPayload = {
+          ticketId: prevTicket?.id || frame.activeService.ticketId || null,
+          frameSlug: frame.slug,
+          loketTitle: frame.title || '',
+          subCategory: frame.subCategory || '',
+          formattedNumber: prevTicket?.formattedNumber || frame.activeService.formattedNumber || '',
+          visitorName: prevTicket?.visitorName || frame.activeService.visitorName || '',
+          whatsapp: prevTicket?.whatsapp || '',
+          photoUrl: prevTicket?.photoUrl || frame.activeService.photoUrl || '',
+          startedAt: frame.activeService.startedAt,
+          endedAt: now,
+          durationSeconds: prevDuration,
+          dateKey
+        };
+        nextActiveService = null;
+      }
 
       // Revert any previously called (but not yet in-service) ticket back to MENUNGGU
       for (const t of data.tickets) {
@@ -220,7 +305,9 @@ export class TicketService {
         }
       }
 
-      if ((ticket.serviceStatus || 'MENUNGGU') !== 'DALAM_LAYANAN') {
+      // Jangan ubah status tiket yang sudah SELESAI atau DALAM_LAYANAN
+      const currStatus = ticket.serviceStatus || 'MENUNGGU';
+      if (currStatus !== 'DALAM_LAYANAN' && currStatus !== 'SELESAI') {
         ticket.serviceStatus = 'DIPANGGIL';
       }
       ticket.calledAt = now;
@@ -239,7 +326,9 @@ export class TicketService {
         status: 'MELAYANI',
         isRest: false,
         lastCalledAt: now,
-        lastCalledVisitorName: ticket.visitorName || ''
+        lastCalledVisitorName: ticket.visitorName || '',
+        lastCalledPhotoUrl: ticket.photoUrl || '',
+        activeService: nextActiveService
       };
 
       const loketTickets = data.tickets.filter((t) => t.frameSlug === frame.slug);
@@ -249,6 +338,16 @@ export class TicketService {
         tickets: loketTickets
       };
     });
+
+    if (prevServiceLogPayload && typeof this.repository.recordServiceLog === 'function') {
+      try {
+        await this.repository.recordServiceLog(prevServiceLogPayload);
+      } catch (logErr) {
+        console.warn('[TicketService] Gagal mencatat arsip service_logs (jumpCall):', logErr.message);
+      }
+    }
+
+    return result;
   }
 
   async startService(slug, { ticketId = null } = {}) {
@@ -259,7 +358,9 @@ export class TicketService {
       throw err;
     }
 
-    return await this.repository.mutateDataAtomic((data) => {
+    let prevServiceLogPayload = null;
+
+    const result = await this.repository.mutateDataAtomic((data) => {
       const frameIdx = data.frames.findIndex((f) => (f.slug || '').toLowerCase() === cleanSlug);
       if (frameIdx === -1) {
         const err = new Error(`Meja '${cleanSlug}' tidak ditemukan.`);
@@ -270,20 +371,37 @@ export class TicketService {
       const frame = data.frames[frameIdx];
       const nowDate = new Date();
       const nowIso = nowDate.toISOString();
+      const { dateKey } = getWitaDateParts(nowDate);
 
-      // Auto-complete any previous active service on this loket
+      // Auto-complete any previous active service on this loket AND prepare permanent service_log
       if (frame.activeService && frame.activeService.startedAt) {
         const prevStartedMs = Date.parse(frame.activeService.startedAt);
         const prevDuration = isNaN(prevStartedMs)
           ? 1
           : Math.max(1, Math.round((nowDate.getTime() - prevStartedMs) / 1000));
-        if (frame.activeService.ticketId) {
-          const prevTicket = data.tickets.find((t) => t.id === frame.activeService.ticketId);
-          if (prevTicket && prevTicket.id !== ticketId) {
+        if (frame.activeService.ticketId !== ticketId) {
+          const prevTicket = frame.activeService.ticketId
+            ? data.tickets.find((t) => t.id === frame.activeService.ticketId)
+            : null;
+          if (prevTicket) {
             prevTicket.serviceStatus = 'SELESAI';
             prevTicket.serviceEndedAt = nowIso;
             prevTicket.serviceDurationSeconds = prevDuration;
           }
+          prevServiceLogPayload = {
+            ticketId: prevTicket?.id || frame.activeService.ticketId || null,
+            frameSlug: frame.slug,
+            loketTitle: frame.title || '',
+            subCategory: frame.subCategory || '',
+            formattedNumber: prevTicket?.formattedNumber || frame.activeService.formattedNumber || '',
+            visitorName: prevTicket?.visitorName || frame.activeService.visitorName || '',
+            whatsapp: prevTicket?.whatsapp || '',
+            photoUrl: prevTicket?.photoUrl || frame.activeService.photoUrl || '',
+            startedAt: frame.activeService.startedAt,
+            endedAt: nowIso,
+            durationSeconds: prevDuration,
+            dateKey
+          };
         }
       }
 
@@ -348,6 +466,8 @@ export class TicketService {
         queueCurrent: targetNumber,
         status: 'MELAYANI',
         isRest: false,
+        lastCalledVisitorName: targetTicket ? targetTicket.visitorName || '' : (frame.lastCalledVisitorName || ''),
+        lastCalledPhotoUrl: targetTicket ? targetTicket.photoUrl || '' : (frame.lastCalledPhotoUrl || ''),
         activeService
       };
 
@@ -357,6 +477,16 @@ export class TicketService {
         tickets: data.tickets.filter((t) => t.frameSlug === frame.slug)
       };
     });
+
+    if (prevServiceLogPayload && typeof this.repository.recordServiceLog === 'function') {
+      try {
+        await this.repository.recordServiceLog(prevServiceLogPayload);
+      } catch (logErr) {
+        console.warn('[TicketService] Gagal mencatat arsip service_logs (startService):', logErr.message);
+      }
+    }
+
+    return result;
   }
 
   async stopService(slug) {
@@ -449,6 +579,8 @@ export class TicketService {
         ...frame,
         queueCurrent: 0,
         queueNext: nextQueueNumber,
+        lastCalledVisitorName: '',
+        lastCalledPhotoUrl: '',
         activeService: null
       };
 
@@ -477,7 +609,12 @@ export class TicketService {
       err.statusCode = 400;
       throw err;
     }
-    return await this.repository.deleteTicket(id);
+    const existing = (await this.repository.getTickets()).find((t) => t.id === id);
+    const deleted = await this.repository.deleteTicket(id);
+    if (deleted && existing?.photoUrl) {
+      await this._cleanupUnusedPhotoIfUnreferenced(existing.photoUrl);
+    }
+    return deleted;
   }
 
   async clearTickets(frameSlug = '') {

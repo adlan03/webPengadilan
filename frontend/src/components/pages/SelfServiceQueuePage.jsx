@@ -54,7 +54,7 @@ const LOKET_THEMES = {
     border: '#14B8A6',
     badgeBg: '#0F766E'
   },
-  bni: {
+  btn: {
     accent: '#EA580C',
     softBg: '#FFF7ED',
     border: '#F97316',
@@ -206,8 +206,9 @@ export function SelfServiceQueuePage() {
 
   const handlePrint = () => {
     if (!createdTicket) return;
-    setCountdownPaused(true);
     setPrintedOnce(true);
+    setCountdownPaused(false);
+    setCountdown(12);
     printThermalTicket(createdTicket, settings);
   };
 

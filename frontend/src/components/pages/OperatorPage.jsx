@@ -9,26 +9,33 @@ export function OperatorPage({ slug = 'ecourt' }) {
   const { frames, loading } = useVideotron();
   const currentFrame = frames.find((f) => f.slug === slug);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+  const hasStaffSession = (targetSlug) => {
     try {
-      return sessionStorage.getItem(`ptsp_operator_${slug}_auth`) === 'true';
+      const cleanSlug = String(targetSlug || '').toLowerCase();
+      const hasDeskFlag = sessionStorage.getItem(`ptsp_operator_${cleanSlug}_auth`) === 'true';
+      const hasToken = Boolean(
+        sessionStorage.getItem(`ptsp_operator_token_${cleanSlug}`) ||
+        sessionStorage.getItem('ptsp_admin_token') ||
+        sessionStorage.getItem('ptsp_operator_token')
+      );
+      return hasDeskFlag && hasToken;
     } catch {
       return false;
     }
-  });
+  };
+
+  const [isAuthenticated, setIsAuthenticated] = useState(() => hasStaffSession(slug));
 
   // Re-check authentication if slug changes
   useEffect(() => {
-    try {
-      setIsAuthenticated(sessionStorage.getItem(`ptsp_operator_${slug}_auth`) === 'true');
-    } catch {
-      setIsAuthenticated(false);
-    }
+    setIsAuthenticated(hasStaffSession(slug));
   }, [slug]);
 
   const handleLogout = () => {
     try {
-      sessionStorage.removeItem(`ptsp_operator_${slug}_auth`);
+      const cleanSlug = String(slug || '').toLowerCase();
+      sessionStorage.removeItem(`ptsp_operator_${cleanSlug}_auth`);
+      sessionStorage.removeItem(`ptsp_operator_token_${cleanSlug}`);
     } catch {}
     setIsAuthenticated(false);
   };

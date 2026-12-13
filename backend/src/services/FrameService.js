@@ -1,4 +1,5 @@
 import { storageRepository } from '../repositories/StorageManager.js';
+import { verifyAdminPassword, issueOperatorToken } from './AuthService.js';
 
 function sanitizeString(str, maxLength = 300) {
   if (typeof str !== 'string') return '';
@@ -39,12 +40,12 @@ const OPTIONAL_PRESET_FRAMES = [
   },
   {
     id: '7',
-    slug: 'bni',
+    slug: 'btn',
     code: 'G',
     pin: '7777',
     title: 'MEJA 7',
-    subCategory: 'BANK BNI',
-    serviceName: 'Layanan Perbankan Bank BNI',
+    subCategory: 'BANK BTN',
+    serviceName: 'Layanan Perbankan Bank BTN',
     status: 'MELAYANI',
     isRest: false,
     restReturnTime: '13.00 WITA',
@@ -97,14 +98,37 @@ export class FrameService {
 
   async _ensureOptionalPresets() {
     const existingFrames = await this.repository.getFrames();
+    const hasLegacyBni = existingFrames.some((f) => (f.slug || '').toLowerCase() === 'bni');
     const existingSlugs = new Set(existingFrames.map((f) => (f.slug || '').toLowerCase()));
-    const missingPresets = OPTIONAL_PRESET_FRAMES.filter((p) => !existingSlugs.has(p.slug));
+    const missingPresets = OPTIONAL_PRESET_FRAMES.filter(
+      (p) => !existingSlugs.has(p.slug) && !(p.slug === 'btn' && hasLegacyBni)
+    );
 
-    if (missingPresets.length === 0) {
+    if (!hasLegacyBni && missingPresets.length === 0) {
       return existingFrames.map((f) => this._normalizeFrameFlags(f));
     }
 
     return await this.repository.mutateDataAtomic((data) => {
+      // Migrasi aman preset lama 'bni' (Bank BNI) -> 'btn' (Bank BTN) tanpa duplikasi
+      data.frames = (data.frames || []).map((f) => {
+        if ((f.slug || '').toLowerCase() === 'bni') {
+          return {
+            ...f,
+            slug: 'btn',
+            subCategory: 'BANK BTN',
+            serviceName: 'Layanan Perbankan Bank BTN'
+          };
+        }
+        return f;
+      });
+      if (Array.isArray(data.tickets)) {
+        data.tickets = data.tickets.map((t) =>
+          (t.frameSlug || '').toLowerCase() === 'bni'
+            ? { ...t, frameSlug: 'btn', subCategory: 'BANK BTN', serviceName: 'Layanan Perbankan Bank BTN' }
+            : t
+        );
+      }
+
       const slugsInData = new Set(data.frames.map((f) => (f.slug || '').toLowerCase()));
       for (const preset of OPTIONAL_PRESET_FRAMES) {
         if (!slugsInData.has(preset.slug)) {
@@ -134,9 +158,13 @@ export class FrameService {
     const frame = await this.getFrame(slug);
     const inputPin = String(pin || '').trim();
     const correctPin = String(frame.pin || '1111').trim();
-    // Mendukung PIN meja maupun Master Key Super Admin (@dmin123)
-    if (inputPin === correctPin || inputPin === '@dmin123') {
-      return { success: true, message: 'Autentikasi meja berhasil.' };
+    // Mendukung PIN meja maupun Master Key Super Admin dari konfigurasi server
+    if (inputPin === correctPin || verifyAdminPassword(inputPin)) {
+      return {
+        success: true,
+        token: issueOperatorToken(frame.slug),
+        message: 'Autentikasi meja berhasil.'
+      };
     }
     return { success: false, message: 'PIN meja salah. Hubungi Super Admin jika memerlukan bantuan.' };
   }
@@ -175,19 +203,59 @@ export class FrameService {
   }
 
   async callNextQueue(slug) {
-    return await this.repository.mutateDataAtomic((data) => {
+    let prevServiceLogPayload = null;
+
+    const updatedFrame = await this.repository.mutateDataAtomic((data) => {
       const idx = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
       if (idx === -1) {
-        throw new Error(`Meja dengan identifier '${slug}' tidak ditemukan.`);
+        throw createHttpError(`Meja dengan identifier '${slug}' tidak ditemukan.`, 404);
       }
 
       const frame = data.frames[idx];
       const newCurrent = Math.max(0, parseInt(frame.queueCurrent, 10) || 0) + 1;
       const newNext = newCurrent + 1;
-      const nowIso = new Date().toISOString();
+      const nowDate = new Date();
+      const nowIso = nowDate.toISOString();
+      const dateKey = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Makassar',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(nowDate);
+
+      // Selesaikan otomatis activeService sebelumnya jika berbeda nomor agar wajah & nomor tidak pernah tertukar
+      if (frame.activeService && frame.activeService.startedAt) {
+        const prevStartedMs = Date.parse(frame.activeService.startedAt);
+        const prevDuration = isNaN(prevStartedMs)
+          ? 1
+          : Math.max(1, Math.round((nowDate.getTime() - prevStartedMs) / 1000));
+        const prevTicket = frame.activeService.ticketId
+          ? data.tickets.find((t) => t.id === frame.activeService.ticketId)
+          : null;
+        if (prevTicket) {
+          prevTicket.serviceStatus = 'SELESAI';
+          prevTicket.serviceEndedAt = nowIso;
+          prevTicket.serviceDurationSeconds = prevDuration;
+        }
+        prevServiceLogPayload = {
+          ticketId: prevTicket?.id || frame.activeService.ticketId || null,
+          frameSlug: frame.slug,
+          loketTitle: frame.title || '',
+          subCategory: frame.subCategory || '',
+          formattedNumber: prevTicket?.formattedNumber || frame.activeService.formattedNumber || '',
+          visitorName: prevTicket?.visitorName || frame.activeService.visitorName || '',
+          whatsapp: prevTicket?.whatsapp || '',
+          photoUrl: prevTicket?.photoUrl || frame.activeService.photoUrl || '',
+          startedAt: frame.activeService.startedAt,
+          endedAt: nowIso,
+          durationSeconds: prevDuration,
+          dateKey
+        };
+      }
 
       // Synchronize ticket status if a matching registered ticket exists
       let matchedVisitorName = '';
+      let matchedPhotoUrl = '';
       for (const t of data.tickets) {
         if (t.frameSlug !== frame.slug) continue;
         if ((t.serviceStatus || 'MENUNGGU') === 'DIPANGGIL' && t.ticketNumber !== newCurrent) {
@@ -197,6 +265,7 @@ export class FrameService {
           t.serviceStatus = 'DIPANGGIL';
           t.calledAt = nowIso;
           matchedVisitorName = t.visitorName || '';
+          matchedPhotoUrl = t.photoUrl || '';
         }
       }
 
@@ -207,19 +276,63 @@ export class FrameService {
         status: 'MELAYANI',
         isRest: false,
         lastCalledAt: nowIso,
-        lastCalledVisitorName: matchedVisitorName
+        lastCalledVisitorName: matchedVisitorName,
+        lastCalledPhotoUrl: matchedPhotoUrl,
+        activeService: null
       };
 
       return data.frames[idx];
     });
+
+    if (prevServiceLogPayload && typeof this.repository.recordServiceLog === 'function') {
+      try {
+        await this.repository.recordServiceLog(prevServiceLogPayload);
+      } catch (logErr) {
+        console.warn('[FrameService] Gagal mencatat arsip service_logs (callNext):', logErr.message);
+      }
+    }
+
+    return updatedFrame;
   }
 
   async recallQueue(slug) {
-    const frame = await this.getFrame(slug);
-    return await this.repository.updateFrame(slug, {
-      status: 'MELAYANI',
-      isRest: false,
-      lastCalledAt: new Date().toISOString()
+    return await this.repository.mutateDataAtomic((data) => {
+      const idx = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
+      if (idx === -1) {
+        throw createHttpError(`Meja dengan identifier '${slug}' tidak ditemukan.`, 404);
+      }
+
+      const frame = data.frames[idx];
+      const currentNum = parseInt(frame.queueCurrent, 10) || 0;
+      let visitorName = frame.lastCalledVisitorName || frame.activeService?.visitorName || '';
+      let photoUrl = frame.lastCalledPhotoUrl || frame.activeService?.photoUrl || '';
+
+      if ((!photoUrl || !visitorName) && currentNum > 0) {
+        const matchedTicket =
+          data.tickets.find(
+            (t) =>
+              t.frameSlug === frame.slug &&
+              (t.serviceStatus || 'MENUNGGU') === 'DIPANGGIL'
+          ) ||
+          data.tickets.find(
+            (t) => t.frameSlug === frame.slug && t.ticketNumber === currentNum
+          );
+        if (matchedTicket) {
+          if (!visitorName) visitorName = matchedTicket.visitorName || '';
+          if (!photoUrl) photoUrl = matchedTicket.photoUrl || '';
+        }
+      }
+
+      data.frames[idx] = {
+        ...frame,
+        status: 'MELAYANI',
+        isRest: false,
+        lastCalledAt: new Date().toISOString(),
+        lastCalledVisitorName: visitorName,
+        lastCalledPhotoUrl: photoUrl
+      };
+
+      return data.frames[idx];
     });
   }
 
@@ -229,24 +342,54 @@ export class FrameService {
     const nextNum = queueNext !== undefined ? parseInt(queueNext, 10) : validCurrent + 1;
     const validNext = isNaN(nextNum) ? validCurrent + 1 : Math.max(0, nextNum);
 
-    const updates = {
-      queueCurrent: validCurrent,
-      queueNext: validNext,
-      lastCalledAt: new Date().toISOString()
-    };
+    return await this.repository.mutateDataAtomic((data) => {
+      const idx = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
+      if (idx === -1) {
+        throw createHttpError(`Meja dengan identifier '${slug}' tidak ditemukan.`, 404);
+      }
 
-    if (queueDigits !== undefined && queueDigits !== null) {
-      const d = parseInt(queueDigits, 10);
-      updates.queueDigits = [1, 2, 3].includes(d) ? d : 2;
-    }
-    if (code !== undefined && code !== null && String(code).trim()) {
-      updates.code = sanitizeString(String(code).toUpperCase(), 5);
-    }
-    if (queueFormat !== undefined) {
-      updates.queueFormat = sanitizeString(String(queueFormat), 40);
-    }
+      const frame = data.frames[idx];
+      const updates = {
+        queueCurrent: validCurrent,
+        queueNext: validNext,
+        lastCalledAt: validCurrent > 0 ? new Date().toISOString() : null
+      };
 
-    return await this.repository.updateFrame(slug, updates);
+      if (validCurrent <= 0) {
+        updates.lastCalledVisitorName = '';
+        updates.lastCalledPhotoUrl = '';
+      } else if (validCurrent !== (parseInt(frame.queueCurrent, 10) || 0)) {
+        const matchedTicket =
+          data.tickets.find(
+            (t) =>
+              t.frameSlug === frame.slug &&
+              t.ticketNumber === validCurrent &&
+              (t.serviceStatus || 'MENUNGGU') !== 'SELESAI'
+          ) ||
+          data.tickets.find(
+            (t) => t.frameSlug === frame.slug && t.ticketNumber === validCurrent
+          );
+        updates.lastCalledVisitorName = matchedTicket?.visitorName || '';
+        updates.lastCalledPhotoUrl = matchedTicket?.photoUrl || '';
+      }
+
+      if (queueDigits !== undefined && queueDigits !== null) {
+        const d = parseInt(queueDigits, 10);
+        updates.queueDigits = [1, 2, 3].includes(d) ? d : 2;
+      }
+      if (code !== undefined && code !== null && String(code).trim()) {
+        updates.code = sanitizeString(String(code).toUpperCase(), 5);
+      }
+      if (queueFormat !== undefined) {
+        updates.queueFormat = sanitizeString(String(queueFormat), 40);
+      }
+
+      data.frames[idx] = {
+        ...frame,
+        ...updates
+      };
+      return data.frames[idx];
+    });
   }
 
   async bulkSetQueueDigits(queueDigits = 2) {
@@ -259,10 +402,25 @@ export class FrameService {
   }
 
   async resetQueue(slug) {
-    return await this.repository.updateFrame(slug, {
-      queueCurrent: 0,
-      queueNext: 1,
-      activeService: null
+    return await this.repository.mutateDataAtomic((data) => {
+      const idx = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
+      if (idx === -1) {
+        throw createHttpError(`Meja dengan identifier '${slug}' tidak ditemukan.`, 404);
+      }
+      const targetSlug = data.frames[idx].slug;
+      data.frames[idx] = {
+        ...data.frames[idx],
+        queueCurrent: 0,
+        queueNext: 1,
+        lastCalledAt: null,
+        lastCalledVisitorName: '',
+        lastCalledPhotoUrl: '',
+        activeService: null
+      };
+      // Bersihkan daftar tiket aktif meja ini agar nomor pendaftaran mandiri kembali mulai dari 01
+      // (riwayat layanan yang sudah selesai tetap tersimpan permanen di service_logs)
+      data.tickets = (data.tickets || []).filter((t) => t.frameSlug !== targetSlug);
+      return data.frames[idx];
     });
   }
 
@@ -322,12 +480,21 @@ export class FrameService {
   }
 
   async bulkResetAllQueues() {
-    return await this.repository.updateAllFrames((frame) => ({
-      ...frame,
-      queueCurrent: 0,
-      queueNext: 1,
-      activeService: null
-    }));
+    return await this.repository.mutateDataAtomic((data) => {
+      data.frames = (data.frames || []).map((frame) => ({
+        ...frame,
+        queueCurrent: 0,
+        queueNext: 1,
+        lastCalledAt: null,
+        lastCalledVisitorName: '',
+        lastCalledPhotoUrl: '',
+        activeService: null
+      }));
+      // Reset daftar tiket harian agar seluruh meja kembali mulai dari 01 secara konsisten
+      // (riwayat permanen pelayanan tetap tersimpan di tabel/arsip service_logs)
+      data.tickets = [];
+      return data.frames;
+    });
   }
 
   _normalizeGallery(frame) {
@@ -559,6 +726,12 @@ export class FrameService {
       // Generate or sanitize queue letter code
       const existingCodes = new Set(data.frames.map((f) => (f.code || '').toUpperCase()));
       let cleanCode = sanitizeString(code, 3).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cleanCode && existingCodes.has(cleanCode)) {
+        throw createHttpError(
+          `Kode antrean '${cleanCode}' sudah digunakan oleh meja lain. Gunakan huruf/kode yang berbeda.`,
+          400
+        );
+      }
       if (!cleanCode) {
         const alphabet = 'FGHIJKLMNOPQRSTUVWXYZ';
         cleanCode = alphabet.split('').find((ch) => !existingCodes.has(ch)) || `M${nextNumber}`;
@@ -613,7 +786,7 @@ export class FrameService {
 
       const target = data.frames[idx];
       if (!target.isCustom) {
-        throw createHttpError('Meja inti dan meja preset (Posbakum / Bank BNI) tidak dapat dihapus; cukup nonaktifkan saja.', 400);
+        throw createHttpError('Meja inti dan meja preset (Posbakum / Bank BTN) tidak dapat dihapus; cukup nonaktifkan saja.', 400);
       }
 
       data.frames.splice(idx, 1);

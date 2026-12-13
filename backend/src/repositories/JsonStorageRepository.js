@@ -54,21 +54,47 @@ export class JsonStorageRepository {
     const tmpPath = `${this.filePath}.tmp`;
     const bakPath = `${this.filePath}.bak`;
     const jsonString = JSON.stringify(data, null, 2);
+    const retryableCodes = new Set(['EPERM', 'EBUSY', 'EACCES', 'UNKNOWN']);
+
+    const retryFs = async (op) => {
+      let lastErr = null;
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        try {
+          return await op();
+        } catch (err) {
+          lastErr = err;
+          if (!retryableCodes.has(err?.code) || attempt === 5) {
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 25 * (attempt + 1)));
+        }
+      }
+      throw lastErr;
+    };
 
     // 1. Tulis ke file temporer terlebih dahulu
-    await fs.writeFile(tmpPath, jsonString, 'utf-8');
+    await retryFs(() => fs.writeFile(tmpPath, jsonString, 'utf-8'));
 
     // 2. Buat salinan cadangan (backup) jika file asli ada
     try {
       if (existsSync(this.filePath)) {
-        await fs.copyFile(this.filePath, bakPath);
+        await retryFs(() => fs.copyFile(this.filePath, bakPath));
       }
     } catch (e) {
       console.debug('[JsonStorageRepository] Backup notice:', e.message);
     }
 
-    // 3. Rename secara atomik (atomic rename) dari tmp ke target
-    await fs.rename(tmpPath, this.filePath);
+    // 3. Rename secara atomik (dengan retry & fallback aman untuk NTFS Windows)
+    try {
+      await retryFs(() => fs.rename(tmpPath, this.filePath));
+    } catch (renameErr) {
+      if (retryableCodes.has(renameErr?.code)) {
+        await retryFs(() => fs.writeFile(this.filePath, jsonString, 'utf-8'));
+        await fs.unlink(tmpPath).catch(() => {});
+      } else {
+        throw renameErr;
+      }
+    }
     return data;
   }
 
@@ -84,10 +110,10 @@ export class JsonStorageRepository {
   }
 
   async updateSettings(partialSettings) {
-    const data = await this.readAll();
-    data.settings = { ...data.settings, ...partialSettings };
-    await this.writeAll(data);
-    return data.settings;
+    return await this.mutateDataAtomic((data) => {
+      data.settings = { ...data.settings, ...partialSettings };
+      return data.settings;
+    });
   }
 
   async getFrames() {
@@ -101,32 +127,32 @@ export class JsonStorageRepository {
   }
 
   async updateFrame(slug, updates) {
-    const data = await this.readAll();
-    const index = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
-    if (index === -1) {
-      throw new Error(`Frame with slug/id '${slug}' not found.`);
-    }
+    return await this.mutateDataAtomic((data) => {
+      const index = data.frames.findIndex((f) => f.slug === slug || f.id === slug);
+      if (index === -1) {
+        throw new Error(`Frame with slug/id '${slug}' not found.`);
+      }
 
-    const existing = data.frames[index];
-    const updatedOfficer = updates.officer
-      ? { ...existing.officer, ...updates.officer }
-      : existing.officer;
+      const existing = data.frames[index];
+      const updatedOfficer = updates.officer
+        ? { ...existing.officer, ...updates.officer }
+        : existing.officer;
 
-    data.frames[index] = {
-      ...existing,
-      ...updates,
-      officer: updatedOfficer
-    };
+      data.frames[index] = {
+        ...existing,
+        ...updates,
+        officer: updatedOfficer
+      };
 
-    await this.writeAll(data);
-    return data.frames[index];
+      return data.frames[index];
+    });
   }
 
   async updateAllFrames(updaterFn) {
-    const data = await this.readAll();
-    data.frames = data.frames.map((frame, index) => updaterFn(frame, index));
-    await this.writeAll(data);
-    return data.frames;
+    return await this.mutateDataAtomic((data) => {
+      data.frames = data.frames.map((frame, index) => updaterFn(frame, index));
+      return data.frames;
+    });
   }
 
   async getTickets() {

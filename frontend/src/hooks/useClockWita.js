@@ -1,21 +1,25 @@
 import { useState, useEffect } from 'react';
+import { getServerNowMs, subscribeServerTimeOffset } from '../utils/serverTimeSync.js';
 
 export function useClockWita() {
   const [witaTime, setWitaTime] = useState(() => getWitaComponents());
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setWitaTime(getWitaComponents());
-    }, 1000);
+    const update = () => setWitaTime(getWitaComponents());
+    const timer = setInterval(update, 1000);
+    const unsubscribe = subscribeServerTimeOffset(update);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      unsubscribe();
+    };
   }, []);
 
   return witaTime;
 }
 
 function getWitaComponents() {
-  const now = new Date();
+  const now = new Date(getServerNowMs());
 
   const dateOptions = {
     timeZone: 'Asia/Makassar',

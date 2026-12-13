@@ -9,7 +9,10 @@ export function AdminPage() {
   const { frames, loading } = useVideotron();
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
-      return sessionStorage.getItem('ptsp_admin_authenticated') === 'true';
+      return (
+        sessionStorage.getItem('ptsp_admin_authenticated') === 'true' &&
+        Boolean(sessionStorage.getItem('ptsp_admin_token'))
+      );
     } catch {
       return false;
     }

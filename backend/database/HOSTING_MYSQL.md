@@ -9,7 +9,7 @@
    *(Jika menggunakan shared hosting seperti cPanel yang melarang perintah `CREATE DATABASE`, hapus 5 baris pertama `CREATE DATABASE` & `USE` di `schema.sql` lalu import ke database yang sudah dibuat di cPanel).*
 3. Pastikan ke-6 tabel berikut berhasil terbentuk:
    - `settings` — pengaturan header, logo, background, dan maklumat pelayanan
-   - `frames` — data Meja 1–5 (inti), Meja 6 (Posbakum), Meja 7 (Bank BNI), & meja kustom
+   - `frames` — data Meja 1–5 (inti), Meja 6 (Posbakum), Meja 7 (Bank BTN), & meja kustom
    - `frame_gallery` — seluruh foto poster & video galeri per meja
    - `tickets` — antrean aktif & riwayat pendaftar (nama, WhatsApp, swafoto, waktu panggil, waktu mulai/selesai, durasi)
    - `service_logs` — arsip riwayat pelayanan permanen (tidak terhapus saat antrean harian di-reset)

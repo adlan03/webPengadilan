@@ -1,6 +1,27 @@
 import { io } from 'socket.io-client';
 import { API_BASE } from './apiClient.js';
 
+function getStoredAuthToken(targetSlug = '') {
+  if (typeof sessionStorage === 'undefined') return '';
+  try {
+    const adminToken = sessionStorage.getItem('ptsp_admin_token');
+    if (adminToken) return adminToken;
+
+    let slug = String(targetSlug || '').trim().toLowerCase();
+    if (!slug && typeof window !== 'undefined') {
+      const m = window.location.pathname.match(/^\/operator\/([^/?#]+)/i);
+      if (m && m[1]) slug = decodeURIComponent(m[1]).toLowerCase();
+    }
+    if (slug) {
+      const perDeskToken = sessionStorage.getItem(`ptsp_operator_token_${slug}`);
+      if (perDeskToken) return perDeskToken;
+    }
+    return sessionStorage.getItem('ptsp_operator_token') || '';
+  } catch {
+    return '';
+  }
+}
+
 class SocketClientService {
   constructor() {
     this.socket = null;
@@ -16,6 +37,7 @@ class SocketClientService {
 
     this.socket = io(socketUrl, {
       transports: ['websocket', 'polling'],
+      auth: (cb) => cb({ token: getStoredAuthToken() }),
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
@@ -47,7 +69,13 @@ class SocketClientService {
   emit(eventName, data) {
     return new Promise((resolve, reject) => {
       const socket = this.getSocket();
-      socket.emit(eventName, data, (response) => {
+      const targetSlug = data && typeof data === 'object' ? data.slug || '' : '';
+      const token = getStoredAuthToken(targetSlug);
+      const payload =
+        data && typeof data === 'object' && !Array.isArray(data)
+          ? { ...data, token }
+          : data;
+      socket.emit(eventName, payload, (response) => {
         if (response && response.error) {
           reject(new Error(response.error));
         } else {
